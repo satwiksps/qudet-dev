@@ -34,9 +34,7 @@ def clean_data_high_dim():
 def messy_data_df():
     """DataFrame with NaNs and outliers for imputation tests."""
     np.random.seed(42)
-    df = pd.DataFrame(
-        np.random.rand(50, 5), columns=[f"col_{i}" for i in range(5)]
-    )
+    df = pd.DataFrame(np.random.rand(50, 5), columns=[f"col_{i}" for i in range(5)])
     df.iloc[0, 0] = np.nan
     df.iloc[5, 2] = np.nan
     df.iloc[10, 4] = np.nan
@@ -119,14 +117,10 @@ def ghz_circuit():
 def temp_csv_file():
     """Temporary CSV file for I/O tests."""
     np.random.seed(42)
-    with tempfile.NamedTemporaryFile(
-        mode="w", suffix=".csv", delete=False
-    ) as f:
+    with tempfile.NamedTemporaryFile(mode="w", suffix=".csv", delete=False) as f:
         f.write("feature1,feature2,feature3,label\n")
         for i in range(10):
-            f.write(
-                f"{np.random.rand()},{np.random.rand()},{np.random.rand()},{i % 2}\n"
-            )
+            f.write(f"{np.random.rand()},{np.random.rand()},{np.random.rand()},{i % 2}\n")
         temp_path = f.name
     yield temp_path
     Path(temp_path).unlink(missing_ok=True)
@@ -164,8 +158,6 @@ def assert_arrays_close():
 def pytest_configure(config):
     """Register custom markers."""
     config.addinivalue_line(
-        "markers", 'slow: marks tests as slow (deselect with \'-m "not slow"\')'
+        "markers", "slow: marks tests as slow (deselect with '-m \"not slow\"')"
     )
-    config.addinivalue_line(
-        "markers", "integration: marks tests as integration tests"
-    )
+    config.addinivalue_line("markers", "integration: marks tests as integration tests")

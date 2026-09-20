@@ -7,13 +7,13 @@ future iterations.
 """
 
 import logging
-from typing import List, Optional, Union
+from typing import List, Union
 
 import numpy as np
 import pandas as pd
 
 from qudet.core.base import BaseQuantumEstimator
-from qudet.core.exceptions import NotFittedError, ValidationError
+from qudet.core.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -48,9 +48,7 @@ class QuantumFeatureSelector(BaseQuantumEstimator):
         shots: int = 1024,
     ) -> None:
         if n_features_to_select < 1:
-            raise ValidationError(
-                f"n_features_to_select must be >= 1, got {n_features_to_select}."
-            )
+            raise ValidationError(f"n_features_to_select must be >= 1, got {n_features_to_select}.")
         super().__init__(backend_name=backend_name, shots=shots)
         self.k = n_features_to_select
         self.selected_features_: List[str] = []
@@ -84,23 +82,16 @@ class QuantumFeatureSelector(BaseQuantumEstimator):
             ValidationError: If *y* is not provided or *X* is not 2-D.
         """
         if y is None:
-            raise ValidationError(
-                "y must be provided for feature selection."
-            )
+            raise ValidationError("y must be provided for feature selection.")
 
         # Ensure we have a DataFrame for correlation-based logic.
         if isinstance(X, np.ndarray):
             if X.ndim != 2:
-                raise ValidationError(
-                    f"X must be 2-D, got shape {X.shape}."
-                )
-            X = pd.DataFrame(
-                X, columns=[f"feature_{i}" for i in range(X.shape[1])]
-            )
+                raise ValidationError(f"X must be 2-D, got shape {X.shape}.")
+            X = pd.DataFrame(X, columns=[f"feature_{i}" for i in range(X.shape[1])])
         elif not isinstance(X, pd.DataFrame):
             raise ValidationError(
-                f"X must be a numpy array or pandas DataFrame, "
-                f"got {type(X).__name__}."
+                f"X must be a numpy array or pandas DataFrame, " f"got {type(X).__name__}."
             )
 
         if isinstance(y, np.ndarray):
@@ -143,9 +134,8 @@ class QuantumFeatureSelector(BaseQuantumEstimator):
                 relevance = target_corr.iloc[i]
                 redundancy = 0.0
                 if selected_indices:
-                    redundancy = (
-                        sum(corr_matrix.iloc[i, j] for j in selected_indices)
-                        / len(selected_indices)
+                    redundancy = sum(corr_matrix.iloc[i, j] for j in selected_indices) / len(
+                        selected_indices
                     )
 
                 score = relevance - redundancy
@@ -161,9 +151,7 @@ class QuantumFeatureSelector(BaseQuantumEstimator):
         logger.info("Selected features: %s", self.selected_features_)
         return self
 
-    def transform(
-        self, X: Union[pd.DataFrame, np.ndarray]
-    ) -> pd.DataFrame:
+    def transform(self, X: Union[pd.DataFrame, np.ndarray]) -> pd.DataFrame:
         """Reduce *X* to the selected feature subset.
 
         Args:
@@ -181,18 +169,12 @@ class QuantumFeatureSelector(BaseQuantumEstimator):
 
         if isinstance(X, np.ndarray):
             if X.ndim != 2:
-                raise ValidationError(
-                    f"X must be 2-D, got shape {X.shape}."
-                )
-            X = pd.DataFrame(
-                X, columns=[f"feature_{i}" for i in range(X.shape[1])]
-            )
+                raise ValidationError(f"X must be 2-D, got shape {X.shape}.")
+            X = pd.DataFrame(X, columns=[f"feature_{i}" for i in range(X.shape[1])])
 
         missing = set(self.selected_features_) - set(X.columns)
         if missing:
-            raise ValidationError(
-                f"Columns missing from X: {missing}."
-            )
+            raise ValidationError(f"Columns missing from X: {missing}.")
 
         return X[self.selected_features_]
 
@@ -203,6 +185,5 @@ class QuantumFeatureSelector(BaseQuantumEstimator):
             NotImplementedError: Always.
         """
         raise NotImplementedError(
-            "QuantumFeatureSelector is a transformer, not a predictor. "
-            "Use transform() instead."
+            "QuantumFeatureSelector is a transformer, not a predictor. " "Use transform() instead."
         )

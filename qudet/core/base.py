@@ -62,9 +62,7 @@ class BaseReducer(ABC):
         return self.fit(X, y).transform(X)
 
     def __repr__(self) -> str:
-        params = ", ".join(
-            f"{k}={v!r}" for k, v in vars(self).items() if not k.startswith("_")
-        )
+        params = ", ".join(f"{k}={v!r}" for k, v in vars(self).items() if not k.startswith("_"))
         return f"{self.__class__.__name__}({params})"
 
 
@@ -88,9 +86,7 @@ class BaseEncoder(ABC):
         ...
 
     def __repr__(self) -> str:
-        params = ", ".join(
-            f"{k}={v!r}" for k, v in vars(self).items() if not k.startswith("_")
-        )
+        params = ", ".join(f"{k}={v!r}" for k, v in vars(self).items() if not k.startswith("_"))
         return f"{self.__class__.__name__}({params})"
 
 
@@ -132,7 +128,5 @@ class BaseQuantumEstimator(ABC):
             )
 
     def __repr__(self) -> str:
-        params = ", ".join(
-            f"{k}={v!r}" for k, v in vars(self).items() if not k.startswith("_")
-        )
+        params = ", ".join(f"{k}={v!r}" for k, v in vars(self).items() if not k.startswith("_"))
         return f"{self.__class__.__name__}({params})"

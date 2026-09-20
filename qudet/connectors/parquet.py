@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 try:
     import pyarrow.parquet as pq
+
     HAS_PARQUET = True
 except ImportError:
     HAS_PARQUET = False
@@ -67,16 +68,12 @@ class QuantumParquetLoader:
         encoder_type: str = "angle",
     ) -> None:
         if not HAS_PARQUET:
-            raise ImportError(
-                "PyArrow not installed. Install with: pip install pyarrow"
-            )
+            raise ImportError("PyArrow not installed. Install with: pip install pyarrow")
 
         try:
             self.parquet_file = pq.ParquetFile(filepath)
         except Exception as exc:
-            raise ValueError(
-                f"Could not open Parquet file '{filepath}': {exc}"
-            ) from exc
+            raise ValueError(f"Could not open Parquet file '{filepath}': {exc}") from exc
 
         self.filepath = filepath
         self.batch_size = batch_size

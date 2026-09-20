@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 class CoresetReducer(BaseReducer):
-    """Reduces a large dataset to a compact coreset using K-Means clustering.
+    r"""Reduces a large dataset to a compact coreset using K-Means clustering.
 
     During ``fit``, K-Means is trained to identify ``target_size`` cluster
     centres.  During ``transform``, every input sample is replaced by the
@@ -43,16 +43,12 @@ class CoresetReducer(BaseReducer):
 
     def __init__(self, target_size: int = 100) -> None:
         if not isinstance(target_size, int) or target_size < 1:
-            raise ValidationError(
-                f"target_size must be a positive integer, got {target_size!r}"
-            )
+            raise ValidationError(f"target_size must be a positive integer, got {target_size!r}")
         self.target_size = target_size
         self.centers_: np.ndarray | None = None
         self.model_: KMeans | None = None
 
-    def fit(
-        self, X: Union[pd.DataFrame, np.ndarray], y=None
-    ) -> "CoresetReducer":
+    def fit(self, X: Union[pd.DataFrame, np.ndarray], y=None) -> "CoresetReducer":
         """Fit K-Means to learn coreset centres.
 
         Args:
@@ -68,9 +64,7 @@ class CoresetReducer(BaseReducer):
         data = X.values if isinstance(X, pd.DataFrame) else np.asarray(X)
 
         if data.ndim != 2:
-            raise ValidationError(
-                f"X must be 2-dimensional, got {data.ndim} dimensions"
-            )
+            raise ValidationError(f"X must be 2-dimensional, got {data.ndim} dimensions")
         if self.target_size > data.shape[0]:
             raise ValidationError(
                 f"target_size ({self.target_size}) must not exceed the number "
@@ -83,9 +77,7 @@ class CoresetReducer(BaseReducer):
             data.shape,
         )
 
-        self.model_ = KMeans(
-            n_clusters=self.target_size, random_state=42, n_init=10
-        )
+        self.model_ = KMeans(n_clusters=self.target_size, random_state=42, n_init=10)
         self.model_.fit(data)
         self.centers_ = self.model_.cluster_centers_
 
@@ -106,16 +98,12 @@ class CoresetReducer(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if self.model_ is None or self.centers_ is None:
-            raise NotFittedError(
-                "CoresetReducer has not been fitted yet. Call fit() first."
-            )
+            raise NotFittedError("CoresetReducer has not been fitted yet. Call fit() first.")
 
         data = X.values if isinstance(X, pd.DataFrame) else np.asarray(X)
 
         if data.ndim != 2:
-            raise ValidationError(
-                f"X must be 2-dimensional, got {data.ndim} dimensions"
-            )
+            raise ValidationError(f"X must be 2-dimensional, got {data.ndim} dimensions")
 
         labels = self.model_.predict(data)
         return self.centers_[labels]

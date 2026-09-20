@@ -13,7 +13,7 @@ from qiskit.quantum_info import Statevector
 from sklearn.svm import OneClassSVM
 
 from qudet.core.base import BaseQuantumEstimator
-from qudet.core.exceptions import NotFittedError, ValidationError
+from qudet.core.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -49,13 +49,9 @@ class QuantumKernelAnomalyDetector(BaseQuantumEstimator):
         shots: int = 1024,
     ) -> None:
         if n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be >= 1, got {n_qubits}."
-            )
+            raise ValidationError(f"n_qubits must be >= 1, got {n_qubits}.")
         if not 0.0 < nu <= 1.0:
-            raise ValidationError(
-                f"nu must be in (0, 1], got {nu}."
-            )
+            raise ValidationError(f"nu must be in (0, 1], got {nu}.")
         super().__init__(backend_name=backend_name, shots=shots)
         self.n_qubits = n_qubits
         self.nu = nu
@@ -81,9 +77,7 @@ class QuantumKernelAnomalyDetector(BaseQuantumEstimator):
             qc.ry(float(x_data[i]), i)
         return qc
 
-    def _compute_kernel_matrix(
-        self, X1: np.ndarray, X2: np.ndarray
-    ) -> np.ndarray:
+    def _compute_kernel_matrix(self, X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
         """Compute the fidelity kernel matrix ``K(x, y) = |<ψ(x)|ψ(y)>|²``.
 
         Uses exact statevector simulation, which scales to approximately
@@ -100,18 +94,12 @@ class QuantumKernelAnomalyDetector(BaseQuantumEstimator):
         n_samples_2 = len(X2)
         kernel_matrix = np.zeros((n_samples_1, n_samples_2))
 
-        states_1 = [
-            Statevector.from_instruction(self._get_encoding_circuit(x))
-            for x in X1
-        ]
+        states_1 = [Statevector.from_instruction(self._get_encoding_circuit(x)) for x in X1]
 
         if X2 is X1:
             states_2 = states_1
         else:
-            states_2 = [
-                Statevector.from_instruction(self._get_encoding_circuit(x))
-                for x in X2
-            ]
+            states_2 = [Statevector.from_instruction(self._get_encoding_circuit(x)) for x in X2]
 
         for i in range(n_samples_1):
             for j in range(n_samples_2):
@@ -124,9 +112,7 @@ class QuantumKernelAnomalyDetector(BaseQuantumEstimator):
     # Public API (BaseQuantumEstimator interface)
     # ------------------------------------------------------------------
 
-    def fit(
-        self, X: np.ndarray, y: Optional[np.ndarray] = None
-    ) -> "QuantumKernelAnomalyDetector":
+    def fit(self, X: np.ndarray, y: Optional[np.ndarray] = None) -> "QuantumKernelAnomalyDetector":
         """Compute the quantum kernel for *X* and fit the One-Class SVM.
 
         Args:
@@ -138,12 +124,8 @@ class QuantumKernelAnomalyDetector(BaseQuantumEstimator):
         """
         X = np.asarray(X, dtype=float)
         if X.ndim != 2:
-            raise ValidationError(
-                f"X must be 2-D, got shape {X.shape}."
-            )
-        logger.info(
-            "Fitting QuantumKernelAnomalyDetector on %d samples.", len(X)
-        )
+            raise ValidationError(f"X must be 2-D, got shape {X.shape}.")
+        logger.info("Fitting QuantumKernelAnomalyDetector on %d samples.", len(X))
         self.train_data_ = X
         kernel_matrix = self._compute_kernel_matrix(X, X)
         self.svm_.fit(kernel_matrix)
@@ -165,8 +147,6 @@ class QuantumKernelAnomalyDetector(BaseQuantumEstimator):
         self._check_is_fitted()
         X = np.asarray(X, dtype=float)
         if X.ndim != 2:
-            raise ValidationError(
-                f"X must be 2-D, got shape {X.shape}."
-            )
+            raise ValidationError(f"X must be 2-D, got shape {X.shape}.")
         kernel_matrix = self._compute_kernel_matrix(X, self.train_data_)
         return self.svm_.predict(kernel_matrix)

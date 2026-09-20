@@ -5,7 +5,7 @@ rotation angles and phase information.
 """
 
 import logging
-from typing import Optional, List
+from typing import List, Optional
 
 import numpy as np
 from qiskit import QuantumCircuit
@@ -57,19 +57,14 @@ class AngleEncoder(BaseEncoder):
             ValidationError: On invalid arguments.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         angle_type = angle_type.lower()
         if angle_type not in self._VALID_ANGLE_TYPES:
             raise ValidationError(
-                f"angle_type must be one of {self._VALID_ANGLE_TYPES}, "
-                f"got {angle_type!r}."
+                f"angle_type must be one of {self._VALID_ANGLE_TYPES}, " f"got {angle_type!r}."
             )
         if not isinstance(reps, (int, np.integer)) or reps < 1:
-            raise ValidationError(
-                f"reps must be a positive integer, got {reps!r}."
-            )
+            raise ValidationError(f"reps must be a positive integer, got {reps!r}.")
         self.n_qubits: int = int(n_qubits)
         self.angle_type: str = angle_type
         self.reps: int = int(reps)
@@ -93,9 +88,7 @@ class AngleEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         atype = angle_type or self.angle_type
         qc = QuantumCircuit(self.n_qubits)
@@ -169,9 +162,7 @@ class PhaseEncoder(BaseEncoder):
             ValidationError: If ``n_qubits`` is not a positive integer.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         self.n_qubits: int = int(n_qubits)
         self.global_phase: bool = global_phase
 
@@ -189,9 +180,7 @@ class PhaseEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         qc = QuantumCircuit(self.n_qubits)
 
@@ -266,14 +255,10 @@ class HybridAnglePhaseEncoder(BaseEncoder):
                 are zero.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         total_weight = angle_weight + phase_weight
         if total_weight == 0:
-            raise ValidationError(
-                "angle_weight and phase_weight cannot both be zero."
-            )
+            raise ValidationError("angle_weight and phase_weight cannot both be zero.")
         self.n_qubits: int = int(n_qubits)
         self.angle_weight: float = angle_weight / total_weight
         self.phase_weight: float = phase_weight / total_weight
@@ -292,9 +277,7 @@ class HybridAnglePhaseEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         qc = QuantumCircuit(self.n_qubits)
 
@@ -357,15 +340,12 @@ class MultiAxisRotationEncoder(BaseEncoder):
             ValidationError: On invalid arguments.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         axes = axes or ["x", "y", "z"]
         for axis in axes:
             if axis not in self._VALID_AXES:
                 raise ValidationError(
-                    f"Each axis must be one of {self._VALID_AXES}, "
-                    f"got {axis!r}."
+                    f"Each axis must be one of {self._VALID_AXES}, " f"got {axis!r}."
                 )
         self.n_qubits: int = int(n_qubits)
         self.axes: List[str] = list(axes)
@@ -384,9 +364,7 @@ class MultiAxisRotationEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         qc = QuantumCircuit(self.n_qubits)
         n_features = min(len(data), self.n_qubits)
@@ -449,9 +427,7 @@ class ParametricAngleEncoder(BaseEncoder):
             ValidationError: On invalid arguments.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         self.n_qubits: int = int(n_qubits)
         self.n_params: int = int(n_params) if n_params is not None else self.n_qubits
         self.param_sharing: bool = param_sharing
@@ -477,9 +453,7 @@ class ParametricAngleEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         params = parameters if parameters is not None else self.parameters
         qc = QuantumCircuit(self.n_qubits)
@@ -509,9 +483,7 @@ class ParametricAngleEncoder(BaseEncoder):
         """
         new_params = np.asarray(new_params, dtype=float)
         if len(new_params) != self.n_params:
-            raise ValueError(
-                f"Expected {self.n_params} parameters, got {len(new_params)}."
-            )
+            raise ValueError(f"Expected {self.n_params} parameters, got {len(new_params)}.")
         self.parameters = new_params
 
     def get_parameters(self) -> np.ndarray:

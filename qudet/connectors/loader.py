@@ -51,13 +51,9 @@ class QuantumDataLoader:
         encoder_type: str = "angle",
     ) -> None:
         if not isinstance(data, pd.DataFrame):
-            raise TypeError(
-                f"'data' must be a pandas DataFrame, got {type(data).__name__}."
-            )
+            raise TypeError(f"'data' must be a pandas DataFrame, got {type(data).__name__}.")
         if not isinstance(batch_size, int) or batch_size <= 0:
-            raise ValueError(
-                f"'batch_size' must be a positive integer, got {batch_size!r}."
-            )
+            raise ValueError(f"'batch_size' must be a positive integer, got {batch_size!r}.")
         if encoder_type not in _VALID_ENCODER_TYPES:
             raise ValueError(
                 f"Unknown encoder_type {encoder_type!r}. "

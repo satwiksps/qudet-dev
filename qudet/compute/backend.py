@@ -11,7 +11,8 @@ from typing import Optional
 from qiskit_aer import AerSimulator
 
 try:
-    from qiskit_ibm_runtime import QiskitRuntimeService, Session, SamplerV2
+    from qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2, Session
+
     HAS_IBM = True
 except ImportError:
     HAS_IBM = False
@@ -52,7 +53,7 @@ class BackendManager:
         logger.info("Connecting to backend: %s", name)
 
         if name == "simulator":
-            return AerSimulator(method='statevector')
+            return AerSimulator(method="statevector")
 
         if not HAS_IBM:
             raise ImportError(
@@ -68,9 +69,7 @@ class BackendManager:
 
             real_backend = service.backend(name)
             n_qubits = real_backend.num_qubits
-            logger.info(
-                "Connected to QPU: %s (%d qubits)", real_backend.name, n_qubits
-            )
+            logger.info("Connected to QPU: %s (%d qubits)", real_backend.name, n_qubits)
             return real_backend
 
         except Exception as e:

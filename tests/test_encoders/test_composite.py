@@ -1,20 +1,22 @@
-import pytest
 import numpy as np
 from qiskit import QuantumCircuit
-from qudet.encoders.composite import (
-    CompositeEncoder,
-    LayeredEncoder,
-    DataReuseEncoder,
-    AdaptiveEncoder,
-    HierarchicalEncoder
-)
+
 from qudet.core.base import BaseEncoder
+from qudet.encoders.composite import (
+    AdaptiveEncoder,
+    CompositeEncoder,
+    DataReuseEncoder,
+    HierarchicalEncoder,
+    LayeredEncoder,
+)
 
 
 class _MockEncoder(BaseEncoder):
     """Minimal BaseEncoder for testing."""
+
     def __init__(self, n_qubits=2):
         self.n_qubits = n_qubits
+
     def encode(self, data):
         return QuantumCircuit(self.n_qubits)
 
@@ -64,7 +66,7 @@ class TestLayeredEncoder:
         encoder = LayeredEncoder(n_qubits=3, n_layers=2, entangle_type="linear")
         data = np.array([0.5, 0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 3
 
     def test_encode_full_entangle(self):
@@ -72,7 +74,7 @@ class TestLayeredEncoder:
         encoder = LayeredEncoder(n_qubits=3, n_layers=2, entangle_type="full")
         data = np.array([0.5, 0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 3
 
     def test_encode_chain_entangle(self):
@@ -80,7 +82,7 @@ class TestLayeredEncoder:
         encoder = LayeredEncoder(n_qubits=3, n_layers=2, entangle_type="chain")
         data = np.array([0.5, 0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 3
 
     def test_single_layer(self):
@@ -88,7 +90,7 @@ class TestLayeredEncoder:
         encoder = LayeredEncoder(n_qubits=2, n_layers=1)
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 2
 
     def test_many_layers(self):
@@ -96,14 +98,14 @@ class TestLayeredEncoder:
         encoder = LayeredEncoder(n_qubits=2, n_layers=5)
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 2
 
     def test_set_num_layers(self):
         """Test setting number of layers."""
         encoder = LayeredEncoder(n_qubits=2, n_layers=2)
         encoder.set_num_layers(5)
-        
+
         assert encoder.n_layers == 5
 
 
@@ -121,7 +123,7 @@ class TestDataReuseEncoder:
         encoder = DataReuseEncoder(n_qubits=4, n_reuses=2)
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 4
 
     def test_single_reuse(self):
@@ -129,7 +131,7 @@ class TestDataReuseEncoder:
         encoder = DataReuseEncoder(n_qubits=2, n_reuses=1)
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 2
 
     def test_multiple_reuses(self):
@@ -137,7 +139,7 @@ class TestDataReuseEncoder:
         encoder = DataReuseEncoder(n_qubits=8, n_reuses=4)
         data = np.array([0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 8
 
     def test_empty_data(self):
@@ -145,7 +147,7 @@ class TestDataReuseEncoder:
         encoder = DataReuseEncoder(n_qubits=4, n_reuses=2)
         data = np.array([])
         circuit = encoder.encode(data)
-        
+
         # Should create identity state with no rotations
         assert circuit.num_qubits == 4
 
@@ -164,7 +166,7 @@ class TestAdaptiveEncoder:
         encoder = AdaptiveEncoder(n_qubits=3)
         data = np.array([1.0, 0.0, 2.0])
         circuit = encoder.encode(data, strategy="sparse")
-        
+
         assert circuit.num_qubits == 3
 
     def test_dense_strategy(self):
@@ -172,7 +174,7 @@ class TestAdaptiveEncoder:
         encoder = AdaptiveEncoder(n_qubits=3)
         data = np.array([0.5, 0.5, 0.5])
         circuit = encoder.encode(data, strategy="dense")
-        
+
         assert circuit.num_qubits == 3
 
     def test_normalized_strategy(self):
@@ -180,7 +182,7 @@ class TestAdaptiveEncoder:
         encoder = AdaptiveEncoder(n_qubits=2)
         data = np.array([1.0, 2.0])
         circuit = encoder.encode(data, strategy="normalized")
-        
+
         assert circuit.num_qubits == 2
 
     def test_auto_strategy(self):
@@ -188,7 +190,7 @@ class TestAdaptiveEncoder:
         encoder = AdaptiveEncoder(n_qubits=2)
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data, strategy="auto")
-        
+
         assert circuit.num_qubits == 2
 
     def test_analyze_data(self):
@@ -196,7 +198,7 @@ class TestAdaptiveEncoder:
         encoder = AdaptiveEncoder(n_qubits=2)
         data = np.array([1.0, 2.0, 0.0])
         analysis = encoder.analyze_data(data)
-        
+
         assert "sparsity" in analysis
         assert "mean" in analysis
         assert "std" in analysis
@@ -208,10 +210,10 @@ class TestAdaptiveEncoder:
         encoder = AdaptiveEncoder(n_qubits=2)
         sparse_data = np.array([1.0, 0.0, 0.0, 0.0])
         dense_data = np.array([1.0, 1.0, 1.0, 1.0])
-        
+
         sparse_analysis = encoder.analyze_data(sparse_data)
         dense_analysis = encoder.analyze_data(dense_data)
-        
+
         assert sparse_analysis["sparsity"] > dense_analysis["sparsity"]
 
 
@@ -229,7 +231,7 @@ class TestHierarchicalEncoder:
         encoder = HierarchicalEncoder(n_qubits=4, hierarchy_levels=2)
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 4
 
     def test_encode_three_levels(self):
@@ -237,7 +239,7 @@ class TestHierarchicalEncoder:
         encoder = HierarchicalEncoder(n_qubits=8, hierarchy_levels=3)
         data = np.array([0.5, 0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 8
 
     def test_single_level(self):
@@ -245,14 +247,14 @@ class TestHierarchicalEncoder:
         encoder = HierarchicalEncoder(n_qubits=2, hierarchy_levels=1)
         data = np.array([0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 2
 
     def test_get_hierarchy_info(self):
         """Test getting hierarchy information."""
         encoder = HierarchicalEncoder(n_qubits=6, hierarchy_levels=3)
         info = encoder.get_hierarchy_info()
-        
+
         assert info["levels"] == 3
         assert "qubits_per_level" in info
         assert "gate_types" in info
@@ -265,13 +267,13 @@ class TestCompositeIntegration:
     def test_layered_with_varied_data(self):
         """Test layered encoder with varied data."""
         encoder = LayeredEncoder(n_qubits=3, n_layers=2)
-        
+
         test_data = [
             np.array([0.5, 0.5, 0.5]),
             np.array([1.0, 0.0, 0.5]),
-            np.array([0.1, 0.2, 0.3])
+            np.array([0.1, 0.2, 0.3]),
         ]
-        
+
         for data in test_data:
             circuit = encoder.encode(data)
             assert circuit.num_qubits == 3
@@ -279,13 +281,13 @@ class TestCompositeIntegration:
     def test_adaptive_strategy_selection(self):
         """Test adaptive encoder strategy selection."""
         encoder = AdaptiveEncoder(n_qubits=4)
-        
+
         sparse_data = np.array([1.0, 0.0, 0.0, 0.0])
         dense_data = np.array([0.5, 0.5, 0.5, 0.5])
-        
+
         circuit_sparse = encoder.encode(sparse_data)
         circuit_dense = encoder.encode(dense_data)
-        
+
         assert circuit_sparse.num_qubits == 4
         assert circuit_dense.num_qubits == 4
 
@@ -295,15 +297,15 @@ class TestCompositeIntegration:
             encoder = HierarchicalEncoder(n_qubits=2**n_levels, hierarchy_levels=n_levels)
             data = np.random.randn(n_levels)
             circuit = encoder.encode(data)
-            
+
             assert circuit.num_qubits == 2**n_levels
 
     def test_encoder_composition(self):
         """Test composing multiple encoding strategies."""
         composite = CompositeEncoder(n_qubits=2)
-        
+
         # Test with empty encoders
         data = np.array([0.5, 0.5])
         circuit = composite.encode(data)
-        
+
         assert circuit.num_qubits == 2

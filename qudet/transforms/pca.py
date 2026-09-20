@@ -14,13 +14,14 @@ from sklearn.decomposition import KernelPCA
 
 from qudet.core.base import BaseReducer
 from qudet.core.exceptions import NotFittedError
+
 from ..analytics.anomaly import QuantumKernelAnomalyDetector
 
 logger = logging.getLogger(__name__)
 
 
 class QuantumPCA(BaseReducer):
-    """PCA in quantum Hilbert space via kernel diagonalisation.
+    r"""PCA in quantum Hilbert space via kernel diagonalisation.
 
     Computes the quantum kernel matrix between training samples using
     :class:`~qudet.analytics.anomaly.QuantumKernelAnomalyDetector`, then
@@ -46,9 +47,7 @@ class QuantumPCA(BaseReducer):
         self.n_components = n_components
         self.n_qubits = n_qubits
         self.kernel_computer = QuantumKernelAnomalyDetector(n_qubits=n_qubits)
-        self.pca_model = KernelPCA(
-            n_components=n_components, kernel="precomputed"
-        )
+        self.pca_model = KernelPCA(n_components=n_components, kernel="precomputed")
         self.train_data_: Optional[np.ndarray] = None
 
     def fit(
@@ -70,15 +69,11 @@ class QuantumPCA(BaseReducer):
 
         self.train_data_ = X
 
-        logger.info(
-            "Computing quantum kernel matrix for %d samples", X.shape[0]
-        )
+        logger.info("Computing quantum kernel matrix for %d samples", X.shape[0])
         kernel_matrix = self.kernel_computer._compute_kernel_matrix(X, X)
 
         self.pca_model.fit(kernel_matrix)
-        logger.info(
-            "QuantumPCA fitted with %d components", self.n_components
-        )
+        logger.info("QuantumPCA fitted with %d components", self.n_components)
         return self
 
     def transform(self, X: Union[np.ndarray, pd.DataFrame]) -> np.ndarray:
@@ -94,14 +89,10 @@ class QuantumPCA(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if self.train_data_ is None:
-            raise NotFittedError(
-                "QuantumPCA has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("QuantumPCA has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
 
-        kernel_matrix_new = self.kernel_computer._compute_kernel_matrix(
-            X, self.train_data_
-        )
+        kernel_matrix_new = self.kernel_computer._compute_kernel_matrix(X, self.train_data_)
         return self.pca_model.transform(kernel_matrix_new)

@@ -9,7 +9,6 @@ quantum jobs.
 import logging
 import sys
 import time
-from typing import Optional
 
 logger = logging.getLogger(__name__)
 

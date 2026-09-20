@@ -53,15 +53,11 @@ class ResourceEstimator:
             ValueError: If *shots* or *hardware_rate* is not positive.
         """
         if not isinstance(circuit, QuantumCircuit):
-            raise TypeError(
-                f"Expected QuantumCircuit, got {type(circuit).__name__}"
-            )
+            raise TypeError(f"Expected QuantumCircuit, got {type(circuit).__name__}")
         if shots <= 0:
             raise ValueError(f"shots must be positive, got {shots}")
         if hardware_rate < 0:
-            raise ValueError(
-                f"hardware_rate must be non-negative, got {hardware_rate}"
-            )
+            raise ValueError(f"hardware_rate must be non-negative, got {hardware_rate}")
 
         depth = circuit.depth()
         ops = circuit.count_ops()
@@ -106,15 +102,9 @@ class ResourceEstimator:
             raise ValueError(f"n_features must be positive, got {n_features}")
 
         if n_features > 127:
-            return (
-                "INFEASIBLE: Too many features. "
-                "Use RandomProjector first."
-            )
+            return "INFEASIBLE: Too many features. " "Use RandomProjector first."
 
         if n_samples > 10_000:
-            return (
-                "EXPENSIVE: >10k samples. "
-                "Recommended to use CoresetReducer."
-            )
+            return "EXPENSIVE: >10k samples. " "Recommended to use CoresetReducer."
 
         return "FEASIBLE: Job fits within standard NISQ limits."

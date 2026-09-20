@@ -6,8 +6,9 @@ sets, optimise compiled circuits by cancelling inverse pairs and merging
 compatible rotations, and transpile circuits for specific backends.
 """
 
-import numpy as np
 from typing import Dict, List
+
+import numpy as np
 
 
 class QuantumCircuitCompiler:
@@ -45,13 +46,13 @@ class QuantumCircuitCompiler:
             Compiled circuit dictionary with native-gate decomposition.
         """
         self.compilation_stats = {
-            'original_gates': len(circuit_spec.get('gates', [])),
-            'native_gates': len(native_gates),
-            'depth_reduction': 0.0
+            "original_gates": len(circuit_spec.get("gates", [])),
+            "native_gates": len(native_gates),
+            "depth_reduction": 0.0,
         }
 
         compiled = self._decompose_to_natives(circuit_spec, native_gates)
-        compiled['optimization_level'] = self.optimization_level
+        compiled["optimization_level"] = self.optimization_level
         return compiled
 
     def _decompose_to_natives(self, circuit_spec: Dict, native_gates: List[str]) -> Dict:
@@ -59,27 +60,27 @@ class QuantumCircuitCompiler:
         gate_mapping = self._build_gate_decomposition(native_gates)
         decomposed_gates = []
 
-        for gate in circuit_spec.get('gates', []):
-            if gate['type'] in native_gates:
+        for gate in circuit_spec.get("gates", []):
+            if gate["type"] in native_gates:
                 decomposed_gates.append(gate)
-            elif gate['type'] in gate_mapping:
-                decomposed_gates.extend(gate_mapping[gate['type']])
+            elif gate["type"] in gate_mapping:
+                decomposed_gates.extend(gate_mapping[gate["type"]])
             else:
                 decomposed_gates.append(gate)
 
         return {
-            'gates': decomposed_gates,
-            'qubits': circuit_spec.get('qubits', 2),
-            'depth': len(decomposed_gates)
+            "gates": decomposed_gates,
+            "qubits": circuit_spec.get("qubits", 2),
+            "depth": len(decomposed_gates),
         }
 
     def _build_gate_decomposition(self, native_gates: List[str]) -> Dict:
         """Build decomposition rules for non-native gates."""
         decompositions = {
-            'h': [{'type': 'ry', 'param': np.pi / 2}, {'type': 'rz', 'param': np.pi}],
-            'x': [{'type': 'rx', 'param': np.pi}],
-            'y': [{'type': 'ry', 'param': np.pi}],
-            'z': [{'type': 'rz', 'param': np.pi}],
+            "h": [{"type": "ry", "param": np.pi / 2}, {"type": "rz", "param": np.pi}],
+            "x": [{"type": "rx", "param": np.pi}],
+            "y": [{"type": "ry", "param": np.pi}],
+            "z": [{"type": "rz", "param": np.pi}],
         }
         return {k: v for k, v in decompositions.items() if k not in native_gates}
 
@@ -127,7 +128,7 @@ class QuantumCircuitOptimizer:
 
     def _cancel_inverse_pairs(self, circuit: Dict) -> Dict:
         """Cancel adjacent inverse gate pairs."""
-        gates = circuit.get('gates', [])
+        gates = circuit.get("gates", [])
         optimized_gates = []
         i = 0
 
@@ -143,11 +144,11 @@ class QuantumCircuitOptimizer:
             optimized_gates.append(gates[i])
             i += 1
 
-        return {**circuit, 'gates': optimized_gates}
+        return {**circuit, "gates": optimized_gates}
 
     def _merge_single_qubit_gates(self, circuit: Dict) -> Dict:
         """Merge consecutive same-type single-qubit gates."""
-        gates = circuit.get('gates', [])
+        gates = circuit.get("gates", [])
         merged = []
 
         for gate in gates:
@@ -156,14 +157,14 @@ class QuantumCircuitOptimizer:
             else:
                 merged.append(gate)
 
-        return {**circuit, 'gates': merged}
+        return {**circuit, "gates": merged}
 
     def _are_inverses(self, gate1: Dict, gate2: Dict) -> bool:
         """Check if two gates are inverses."""
-        inverse_pairs = [('rx', 'rx'), ('ry', 'ry'), ('rz', 'rz')]
-        if (gate1['type'], gate2['type']) in inverse_pairs:
-            param1 = gate1.get('param', 0)
-            param2 = gate2.get('param', 0)
+        inverse_pairs = [("rx", "rx"), ("ry", "ry"), ("rz", "rz")]
+        if (gate1["type"], gate2["type"]) in inverse_pairs:
+            param1 = gate1.get("param", 0)
+            param2 = gate2.get("param", 0)
             return np.isclose(param1 + param2, 2 * np.pi, atol=1e-6)
         return False
 
@@ -173,16 +174,18 @@ class QuantumCircuitOptimizer:
         Gates can only be merged when they are the **same type** of
         single-qubit rotation acting on the **same qubit**.
         """
-        return (gate1['type'] == gate2['type'] and
-                gate1.get('qubit') == gate2.get('qubit') and
-                gate1['type'] in ['rx', 'ry', 'rz'])
+        return (
+            gate1["type"] == gate2["type"]
+            and gate1.get("qubit") == gate2.get("qubit")
+            and gate1["type"] in ["rx", "ry", "rz"]
+        )
 
     def _merge_gates(self, gate1: Dict, gate2: Dict) -> Dict:
         """Merge two compatible same-type gates."""
         return {
-            'type': gate1['type'],
-            'param': gate1.get('param', 0) + gate2.get('param', 0),
-            'qubit': gate1.get('qubit')
+            "type": gate1["type"],
+            "param": gate1.get("param", 0) + gate2.get("param", 0),
+            "qubit": gate1.get("qubit"),
         }
 
 
@@ -222,28 +225,21 @@ class QuantumNativeGateTranspiler:
         """Convert circuit gates to native gate set."""
         native_gates_list = []
 
-        for gate in circuit_spec.get('gates', []):
-            if gate['type'] in self.native_gates:
+        for gate in circuit_spec.get("gates", []):
+            if gate["type"] in self.native_gates:
                 native_gates_list.append(gate)
             else:
                 native_gates_list.extend(self._decompose_gate(gate))
 
-        return {
-            'gates': native_gates_list,
-            'qubits': circuit_spec.get('qubits', 2),
-            'native': True
-        }
+        return {"gates": native_gates_list, "qubits": circuit_spec.get("qubits", 2), "native": True}
 
     def _decompose_gate(self, gate: Dict) -> List[Dict]:
         """Decompose a non-native gate to native gates."""
-        gate_type = gate['type']
+        gate_type = gate["type"]
 
-        if gate_type == 'h' and 'h' not in self.native_gates:
-            return [
-                {'type': 'ry', 'param': np.pi / 2},
-                {'type': 'rz', 'param': np.pi}
-            ]
-        elif gate_type == 't' and 't' not in self.native_gates:
-            return [{'type': 'rz', 'param': np.pi / 4}]
+        if gate_type == "h" and "h" not in self.native_gates:
+            return [{"type": "ry", "param": np.pi / 2}, {"type": "rz", "param": np.pi}]
+        elif gate_type == "t" and "t" not in self.native_gates:
+            return [{"type": "rz", "param": np.pi / 4}]
         else:
             return [gate]

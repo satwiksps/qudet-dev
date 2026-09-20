@@ -7,9 +7,9 @@ governance workflows for data processing and algorithm execution.
 
 import json
 import logging
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from typing import Any, Dict, List, Optional, Tuple
-from dataclasses import dataclass, asdict
 
 logger = logging.getLogger(__name__)
 
@@ -104,7 +104,7 @@ class AuditLogger:
         self.events.append(event)
 
         if len(self.events) > self.max_events:
-            self.events = self.events[-self.max_events:]
+            self.events = self.events[-self.max_events :]
 
     def get_user_activity(self, user: str) -> List[AuditEvent]:
         """Get all events for a specific user.
@@ -186,9 +186,7 @@ class ComplianceChecker:
         """
         self.policies[policy_name] = policy_config
 
-    def check_data_sensitivity(
-        self, data_labels: List[str]
-    ) -> Tuple[bool, List[str]]:
+    def check_data_sensitivity(self, data_labels: List[str]) -> Tuple[bool, List[str]]:
         """Check if data columns contain sensitive information.
 
         Scans column/feature labels for keywords indicative of PII
@@ -202,7 +200,12 @@ class ComplianceChecker:
             all detected sensitive fields.
         """
         sensitive_keywords = [
-            "ssn", "password", "credit_card", "phone", "email", "address",
+            "ssn",
+            "password",
+            "credit_card",
+            "phone",
+            "email",
+            "address",
         ]
         issues: List[str] = []
 
@@ -213,11 +216,13 @@ class ComplianceChecker:
         is_compliant = len(issues) == 0
 
         if not is_compliant:
-            self.violations.append({
-                "type": "data_sensitivity",
-                "timestamp": datetime.now().isoformat(),
-                "issues": issues,
-            })
+            self.violations.append(
+                {
+                    "type": "data_sensitivity",
+                    "timestamp": datetime.now().isoformat(),
+                    "issues": issues,
+                }
+            )
 
         return is_compliant, issues
 
@@ -246,11 +251,13 @@ class ComplianceChecker:
         is_compliant = len(violation_msgs) == 0
 
         if not is_compliant:
-            self.violations.append({
-                "type": "resource_limit",
-                "timestamp": datetime.now().isoformat(),
-                "violations": violation_msgs,
-            })
+            self.violations.append(
+                {
+                    "type": "resource_limit",
+                    "timestamp": datetime.now().isoformat(),
+                    "violations": violation_msgs,
+                }
+            )
 
         return is_compliant, violation_msgs
 
@@ -275,11 +282,13 @@ class ComplianceChecker:
                 f"Data exceeds retention period: "
                 f"{data_age_days:.1f} > {max_retention_days} days"
             )
-            self.violations.append({
-                "type": "retention_policy",
-                "timestamp": datetime.now().isoformat(),
-                "message": message,
-            })
+            self.violations.append(
+                {
+                    "type": "retention_policy",
+                    "timestamp": datetime.now().isoformat(),
+                    "message": message,
+                }
+            )
 
         return is_compliant, message
 
@@ -354,11 +363,13 @@ class DataGovernance:
         if dataset_id not in self.lineage:
             self.lineage[dataset_id] = []
 
-        self.lineage[dataset_id].append({
-            "sources": source_datasets,
-            "transformation": transformation,
-            "timestamp": datetime.now().isoformat(),
-        })
+        self.lineage[dataset_id].append(
+            {
+                "sources": source_datasets,
+                "transformation": transformation,
+                "timestamp": datetime.now().isoformat(),
+            }
+        )
 
     def get_dataset_lineage(self, dataset_id: str) -> List[Dict]:
         """Get the complete lineage for a dataset.
@@ -397,8 +408,6 @@ class DataGovernance:
         return {
             "total_datasets": len(self.datasets),
             "datasets_by_owner": self.get_dataset_owners(),
-            "total_lineage_entries": sum(
-                len(v) for v in self.lineage.values()
-            ),
+            "total_lineage_entries": sum(len(v) for v in self.lineage.values()),
             "timestamp": datetime.now().isoformat(),
         }

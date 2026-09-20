@@ -8,7 +8,6 @@ CPU workers before batch submission to a quantum backend.
 import logging
 from typing import List, Union
 
-import numpy as np
 import pandas as pd
 
 from qudet.core.base import BaseEncoder
@@ -19,6 +18,7 @@ HAS_DASK = False
 try:
     import dask.dataframe as dd
     from dask.distributed import Client, LocalCluster
+
     HAS_DASK = True
 except ImportError:
     HAS_DASK = False
@@ -92,10 +92,7 @@ class DistributedQuantumProcessor:
                 circuits.append(self.encoder.encode(row))
             return circuits
 
-        results = dask_df.map_partitions(
-            encode_partition,
-            meta=('circuits', 'object')
-        ).compute()
+        results = dask_df.map_partitions(encode_partition, meta=("circuits", "object")).compute()
 
         flat_list = [item for sublist in results if sublist for item in sublist]
 

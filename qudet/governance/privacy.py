@@ -8,6 +8,7 @@ no single user's data can be reconstructed from the results.
 """
 
 import logging
+
 import numpy as np
 from qiskit import QuantumCircuit
 
@@ -68,9 +69,7 @@ class QuantumDifferentialPrivacy:
             TypeError: If *circuit* is not a ``QuantumCircuit``.
         """
         if not isinstance(circuit, QuantumCircuit):
-            raise TypeError(
-                f"Expected QuantumCircuit, got {type(circuit).__name__}"
-            )
+            raise TypeError(f"Expected QuantumCircuit, got {type(circuit).__name__}")
 
         secure_qc = circuit.copy()
         n_qubits = secure_qc.num_qubits
@@ -93,7 +92,10 @@ class QuantumDifferentialPrivacy:
 
         logger.debug(
             "Privacy noise applied: %d/%d qubits affected (prob=%.4f, eps=%.2f)",
-            noise_applied, n_qubits, self.noise_prob, self.epsilon,
+            noise_applied,
+            n_qubits,
+            self.noise_prob,
+            self.epsilon,
         )
 
         secure_qc.name = f"PrivacyCircuit_eps{self.epsilon}"
@@ -130,8 +132,6 @@ class QuantumDifferentialPrivacy:
             "epsilon": self.epsilon,
             "noise_probability": self.noise_prob,
             "privacy_level": (
-                "HIGH" if self.epsilon < 0.5
-                else "MEDIUM" if self.epsilon < 2.0
-                else "LOW"
+                "HIGH" if self.epsilon < 0.5 else "MEDIUM" if self.epsilon < 2.0 else "LOW"
             ),
         }

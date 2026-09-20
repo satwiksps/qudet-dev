@@ -4,14 +4,15 @@ Comprehensive tests for amplitude encoding methods.
 Tests amplitude, density matrix, basis change, and feature map encoders.
 """
 
-import pytest
 import numpy as np
+import pytest
 from qiskit import QuantumCircuit
+
 from qudet.encoders.amplitude import (
     AmplitudeEncoder,
-    DensityMatrixEncoder,
     BasisChangeEncoder,
-    FeatureMapEncoder
+    DensityMatrixEncoder,
+    FeatureMapEncoder,
 )
 
 
@@ -29,7 +30,7 @@ class TestAmplitudeEncoder:
         encoder = AmplitudeEncoder(n_qubits=2)
         data = np.array([1.0, 0.0])
         circuit = encoder.encode(data)
-        
+
         assert isinstance(circuit, QuantumCircuit)
         assert circuit.num_qubits == 2
 
@@ -38,7 +39,7 @@ class TestAmplitudeEncoder:
         encoder = AmplitudeEncoder(n_qubits=3, normalize=True)
         data = np.array([3.0, 4.0])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 3
 
     def test_encode_without_normalization(self):
@@ -46,14 +47,14 @@ class TestAmplitudeEncoder:
         encoder = AmplitudeEncoder(n_qubits=2, normalize=False)
         data = np.array([1.0, 0.0])  # Already normalized
         circuit = encoder.encode(data)
-        
+
         assert isinstance(circuit, QuantumCircuit)
 
     def test_max_features(self):
         """Test maximum features supported."""
         encoder = AmplitudeEncoder(n_qubits=3)
         max_features = encoder.get_features_supported()
-        
+
         assert max_features == 8  # 2^3
 
     def test_various_qubit_counts(self):
@@ -62,7 +63,7 @@ class TestAmplitudeEncoder:
             encoder = AmplitudeEncoder(n_qubits=n_qubits)
             data = np.random.randn(2**n_qubits)  # Appropriately sized data
             circuit = encoder.encode(data)
-            
+
             assert circuit.num_qubits == n_qubits
 
     def test_empty_data(self):
@@ -70,7 +71,7 @@ class TestAmplitudeEncoder:
         encoder = AmplitudeEncoder(n_qubits=2)
         data = np.array([])
         circuit = encoder.encode(data)
-        
+
         # Should create |00⟩ state when given empty data
         assert circuit.num_qubits == 2
 
@@ -88,7 +89,7 @@ class TestDensityMatrixEncoder:
         encoder = DensityMatrixEncoder(n_qubits=2)
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert isinstance(circuit, QuantumCircuit)
         assert circuit.num_qubits == 2
 
@@ -97,7 +98,7 @@ class TestDensityMatrixEncoder:
         encoder = DensityMatrixEncoder(n_qubits=3)
         data = np.array([1.0, 1.0, 1.0])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 3
 
     def test_compute_density_matrix(self):
@@ -105,7 +106,7 @@ class TestDensityMatrixEncoder:
         encoder = DensityMatrixEncoder(n_qubits=2)
         data = np.array([0.6, 0.8])
         rho = encoder.compute_density_matrix(data)
-        
+
         assert rho.shape == (4, 4)
         assert np.allclose(np.trace(rho), 1.0)  # Unit trace
 
@@ -114,7 +115,7 @@ class TestDensityMatrixEncoder:
         encoder = DensityMatrixEncoder(n_qubits=2)
         data = np.array([0.5, 0.5])
         rho = encoder.compute_density_matrix(data)
-        
+
         assert np.allclose(rho, rho.conj().T)
 
     def test_mixed_state_flag(self):
@@ -128,7 +129,7 @@ class TestDensityMatrixEncoder:
         encoder = DensityMatrixEncoder(n_qubits=2)
         data = np.array([])
         rho = encoder.compute_density_matrix(data)
-        
+
         assert rho.shape == (4, 4)
 
 
@@ -146,7 +147,7 @@ class TestBasisChangeEncoder:
         encoder = BasisChangeEncoder(n_qubits=2, basis="z")
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 2
 
     def test_x_basis(self):
@@ -154,7 +155,7 @@ class TestBasisChangeEncoder:
         encoder = BasisChangeEncoder(n_qubits=2, basis="x")
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 2
 
     def test_y_basis(self):
@@ -162,7 +163,7 @@ class TestBasisChangeEncoder:
         encoder = BasisChangeEncoder(n_qubits=2, basis="y")
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 2
 
     def test_invalid_basis(self):
@@ -174,7 +175,7 @@ class TestBasisChangeEncoder:
         """Test getting supported bases."""
         encoder = BasisChangeEncoder(n_qubits=2)
         bases = encoder.get_supported_bases()
-        
+
         assert "z" in bases
         assert "x" in bases
         assert "y" in bases
@@ -183,10 +184,10 @@ class TestBasisChangeEncoder:
         """Test overriding basis in encode."""
         encoder = BasisChangeEncoder(n_qubits=2, basis="z")
         data = np.array([0.5, 0.5])
-        
+
         circuit_x = encoder.encode(data, basis="x")
         circuit_y = encoder.encode(data, basis="y")
-        
+
         assert circuit_x.num_qubits == 2
         assert circuit_y.num_qubits == 2
 
@@ -204,7 +205,7 @@ class TestFeatureMapEncoder:
         """Test linear mapping."""
         encoder = FeatureMapEncoder(n_qubits=2, mapping_type="linear")
         data = np.array([1.0, 2.0])
-        
+
         mapped = encoder.apply_mapping(data)
         assert np.allclose(mapped, data)
 
@@ -212,7 +213,7 @@ class TestFeatureMapEncoder:
         """Test polynomial mapping."""
         encoder = FeatureMapEncoder(n_qubits=2, mapping_type="polynomial", power=2)
         data = np.array([2.0, 3.0])
-        
+
         mapped = encoder.apply_mapping(data)
         expected = np.array([4.0, 9.0])
         assert np.allclose(mapped, expected)
@@ -220,8 +221,8 @@ class TestFeatureMapEncoder:
     def test_trigonometric_mapping(self):
         """Test trigonometric mapping."""
         encoder = FeatureMapEncoder(n_qubits=2, mapping_type="trigonometric")
-        data = np.array([0.0, np.pi/2])
-        
+        data = np.array([0.0, np.pi / 2])
+
         mapped = encoder.apply_mapping(data)
         expected = np.sin(data)
         assert np.allclose(mapped, expected)
@@ -231,7 +232,7 @@ class TestFeatureMapEncoder:
         encoder = FeatureMapEncoder(n_qubits=2, mapping_type="linear")
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 2
 
     def test_multiple_reps(self):
@@ -239,7 +240,7 @@ class TestFeatureMapEncoder:
         encoder = FeatureMapEncoder(n_qubits=2, reps=3)
         data = np.array([0.5, 0.5])
         circuit = encoder.encode(data)
-        
+
         assert circuit.num_qubits == 2
         # More reps should create deeper circuit
 
@@ -247,7 +248,7 @@ class TestFeatureMapEncoder:
         """Test getting mapping info."""
         encoder = FeatureMapEncoder(n_qubits=3, mapping_type="polynomial", power=3, reps=2)
         info = encoder.get_mapping_info()
-        
+
         assert info["type"] == "polynomial"
         assert info["power"] == 3
         assert info["repetitions"] == 2
@@ -259,8 +260,8 @@ class TestFeatureMapEncoder:
             encoder = FeatureMapEncoder(n_qubits=2, mapping_type="polynomial", power=power)
             data = np.array([2.0])
             mapped = encoder.apply_mapping(data)
-            
-            expected = 2.0 ** power
+
+            expected = 2.0**power
             assert np.isclose(mapped[0], expected)
 
 
@@ -272,22 +273,22 @@ class TestAmplitudeEncodingIntegration:
         """Test chaining multiple encodings."""
         encoder1 = AmplitudeEncoder(n_qubits=2)
         encoder2 = FeatureMapEncoder(n_qubits=2)
-        
+
         data = np.array([0.5, 0.5])
         circuit1 = encoder1.encode(data)
         circuit2 = encoder2.encode(data)
-        
+
         assert circuit1.num_qubits == 2
         assert circuit2.num_qubits == 2
 
     def test_mixed_data_types(self):
         """Test encoding with different data formats."""
         encoder = AmplitudeEncoder(n_qubits=2)
-        
+
         data_list = [0.5, 0.5]
         data_array = np.array(data_list)
         data_tuple = tuple(data_list)
-        
+
         circuit_array = encoder.encode(data_array)
         assert circuit_array.num_qubits == 2
 
@@ -295,9 +296,9 @@ class TestAmplitudeEncodingIntegration:
         """Test that same data produces consistent encoding."""
         encoder = FeatureMapEncoder(n_qubits=3, mapping_type="linear")
         data = np.array([0.5, 0.3, 0.2])
-        
+
         circuit1 = encoder.encode(data)
         circuit2 = encoder.encode(data)
-        
+
         # Both should have same structure
         assert circuit1.num_qubits == circuit2.num_qubits

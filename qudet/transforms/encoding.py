@@ -36,9 +36,7 @@ class CategoricalEncoder(BaseReducer):
         >>> enc.fit(X_train).transform(X_test)
     """
 
-    def __init__(
-        self, method: str = "label", handle_unknown: str = "error"
-    ) -> None:
+    def __init__(self, method: str = "label", handle_unknown: str = "error") -> None:
         self.method = method.lower()
         self.handle_unknown = handle_unknown
         self.categories_: Dict[int, np.ndarray] = {}
@@ -65,9 +63,7 @@ class CategoricalEncoder(BaseReducer):
         for col_idx in range(X.shape[1]):
             unique_vals = np.unique(X[:, col_idx])
             self.categories_[col_idx] = unique_vals
-            self.encoding_map_[col_idx] = {
-                val: idx for idx, val in enumerate(unique_vals)
-            }
+            self.encoding_map_[col_idx] = {val: idx for idx, val in enumerate(unique_vals)}
 
         self.fitted = True
         logger.info(
@@ -90,9 +86,7 @@ class CategoricalEncoder(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "CategoricalEncoder has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("CategoricalEncoder has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -204,9 +198,7 @@ class TargetEncoder(BaseReducer):
         >>> te.fit(X_train, y_train).transform(X_test)
     """
 
-    def __init__(
-        self, smoothing: float = 1.0, min_samples_leaf: int = 1
-    ) -> None:
+    def __init__(self, smoothing: float = 1.0, min_samples_leaf: int = 1) -> None:
         self.smoothing = smoothing
         self.min_samples_leaf = min_samples_leaf
         self.encoding_map_: Dict[int, Dict] = {}
@@ -231,9 +223,7 @@ class TargetEncoder(BaseReducer):
             ValidationError: If *y* is ``None``.
         """
         if y is None:
-            raise ValidationError(
-                "TargetEncoder requires target values y for fitting."
-            )
+            raise ValidationError("TargetEncoder requires target values y for fitting.")
         if isinstance(X, pd.DataFrame):
             X = X.values
         if isinstance(y, pd.Series):
@@ -253,8 +243,7 @@ class TargetEncoder(BaseReducer):
                 if n_samples >= self.min_samples_leaf:
                     category_mean = np.mean(target_vals)
                     smoothed_mean = (
-                        n_samples * category_mean
-                        + self.smoothing * self.global_mean_
+                        n_samples * category_mean + self.smoothing * self.global_mean_
                     ) / (n_samples + self.smoothing)
                     encoding[val] = smoothed_mean
                 else:
@@ -282,9 +271,7 @@ class TargetEncoder(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "TargetEncoder has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("TargetEncoder has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -384,9 +371,7 @@ class FrequencyEncoder(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "FrequencyEncoder has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("FrequencyEncoder has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -443,9 +428,7 @@ class BinningEncoder(BaseReducer):
 
     def __init__(self, n_bins: int = 5, method: str = "quantile") -> None:
         if not isinstance(n_bins, int) or n_bins < 2:
-            raise ValidationError(
-                f"n_bins must be an integer ≥ 2, got {n_bins!r}"
-            )
+            raise ValidationError(f"n_bins must be an integer ≥ 2, got {n_bins!r}")
         self.n_bins = n_bins
         self.method = method.lower()
         self.bin_edges_: Dict[int, np.ndarray] = {}
@@ -472,26 +455,18 @@ class BinningEncoder(BaseReducer):
             col_data = X[:, col_idx]
 
             if self.method == "quantile":
-                edges = np.percentile(
-                    col_data, np.linspace(0, 100, self.n_bins + 1)
-                )
+                edges = np.percentile(col_data, np.linspace(0, 100, self.n_bins + 1))
             elif self.method == "uniform":
-                edges = np.linspace(
-                    col_data.min(), col_data.max(), self.n_bins + 1
-                )
+                edges = np.linspace(col_data.min(), col_data.max(), self.n_bins + 1)
             elif self.method == "kmeans":
                 from sklearn.cluster import KMeans
 
                 kmeans = KMeans(n_clusters=self.n_bins, random_state=42, n_init=10)
                 kmeans.fit_predict(col_data.reshape(-1, 1))
                 centers = np.sort(kmeans.cluster_centers_.ravel())
-                edges = np.concatenate(
-                    [[col_data.min()], centers, [col_data.max()]]
-                )
+                edges = np.concatenate([[col_data.min()], centers, [col_data.max()]])
             else:
-                edges = np.percentile(
-                    col_data, np.linspace(0, 100, self.n_bins + 1)
-                )
+                edges = np.percentile(col_data, np.linspace(0, 100, self.n_bins + 1))
 
             self.bin_edges_[col_idx] = np.unique(edges)
 
@@ -517,9 +492,7 @@ class BinningEncoder(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "BinningEncoder has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("BinningEncoder has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -531,9 +504,7 @@ class BinningEncoder(BaseReducer):
         for col_idx in range(X.shape[1]):
             if col_idx in self.bin_edges_:
                 edges = self.bin_edges_[col_idx]
-                X_binned[:, col_idx] = (
-                    np.digitize(X[:, col_idx], edges, right=False) - 1
-                )
+                X_binned[:, col_idx] = np.digitize(X[:, col_idx], edges, right=False) - 1
 
         return X_binned
 
@@ -549,7 +520,6 @@ class BinningEncoder(BaseReducer):
             "n_bins": self.n_bins,
             "method": self.method,
             "bin_edges": {
-                f"feature_{col_idx}": edges.tolist()
-                for col_idx, edges in self.bin_edges_.items()
+                f"feature_{col_idx}": edges.tolist() for col_idx, edges in self.bin_edges_.items()
             },
         }

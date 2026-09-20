@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 class RandomProjector(BaseReducer):
-    """Reduces feature dimensionality using Gaussian random projection.
+    r"""Reduces feature dimensionality using Gaussian random projection.
 
     High-dimensional data (e.g. 1 000 columns) can be projected into a
     much lower-dimensional space (e.g. 10 dimensions ≈ 10 qubits) while
@@ -39,15 +39,11 @@ class RandomProjector(BaseReducer):
 
     def __init__(self, n_components: int = 8) -> None:
         if not isinstance(n_components, int) or n_components < 1:
-            raise ValidationError(
-                f"n_components must be a positive integer, got {n_components!r}"
-            )
+            raise ValidationError(f"n_components must be a positive integer, got {n_components!r}")
         self.n_components = n_components
         self.model_: GaussianRandomProjection | None = None
 
-    def fit(
-        self, X: Union[pd.DataFrame, np.ndarray], y=None
-    ) -> "RandomProjector":
+    def fit(self, X: Union[pd.DataFrame, np.ndarray], y=None) -> "RandomProjector":
         """Fit the random projection matrix.
 
         Args:
@@ -57,9 +53,7 @@ class RandomProjector(BaseReducer):
         Returns:
             self
         """
-        self.model_ = GaussianRandomProjection(
-            n_components=self.n_components, random_state=42
-        )
+        self.model_ = GaussianRandomProjection(n_components=self.n_components, random_state=42)
         self.model_.fit(X)
         logger.info(
             "RandomProjector fitted: %d → %d dimensions",
@@ -81,7 +75,5 @@ class RandomProjector(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if self.model_ is None:
-            raise NotFittedError(
-                "RandomProjector has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("RandomProjector has not been fitted. Call fit() first.")
         return self.model_.transform(X)

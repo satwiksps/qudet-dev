@@ -10,7 +10,6 @@ is not available.
 """
 
 import logging
-from typing import Optional
 
 import numpy as np
 
@@ -23,6 +22,7 @@ try:
         depolarizing_error,
         thermal_relaxation_error,
     )
+
     HAS_AER = True
 except ImportError:
     HAS_AER = False
@@ -91,18 +91,12 @@ class NoiseSimulator:
         noise_model = NoiseModel()
 
         error_1q = depolarizing_error(error_prob, 1)
-        noise_model.add_all_qubit_quantum_error(
-            error_1q, ["u1", "u2", "u3", "rx", "ry", "rz"]
-        )
+        noise_model.add_all_qubit_quantum_error(error_1q, ["u1", "u2", "u3", "rx", "ry", "rz"])
 
-        error_2q = depolarizing_error(
-            min(error_prob * 10, _MAX_2Q_ERROR), 2
-        )
+        error_2q = depolarizing_error(min(error_prob * 10, _MAX_2Q_ERROR), 2)
         noise_model.add_all_qubit_quantum_error(error_2q, ["cx", "cz"])
 
-        error_readout = depolarizing_error(
-            min(error_prob * 5, _MAX_2Q_ERROR), 1
-        )
+        error_readout = depolarizing_error(min(error_prob * 5, _MAX_2Q_ERROR), 1)
         noise_model.add_all_qubit_quantum_error(error_readout, ["measure"])
 
         return AerSimulator(noise_model=noise_model)
@@ -136,16 +130,12 @@ class NoiseSimulator:
         if t1 <= 0 or t2 <= 0 or gate_time <= 0:
             raise ValueError("All time parameters must be positive.")
         if t2 > 2 * t1:
-            raise ValueError(
-                f"t2 ({t2}) must be <= 2*t1 ({2*t1}) by physics constraint."
-            )
+            raise ValueError(f"t2 ({t2}) must be <= 2*t1 ({2*t1}) by physics constraint.")
 
         noise_model = NoiseModel()
 
         thermal_error = thermal_relaxation_error(t1, t2, gate_time)
-        noise_model.add_all_qubit_quantum_error(
-            thermal_error, ["u3", "rx", "ry", "rz"]
-        )
+        noise_model.add_all_qubit_quantum_error(thermal_error, ["u3", "rx", "ry", "rz"])
 
         error_2q = depolarizing_error(0.01, 2)
         noise_model.add_all_qubit_quantum_error(error_2q, ["cx", "cz"])
@@ -178,18 +168,12 @@ class NoiseSimulator:
         noise_model = NoiseModel()
 
         error_1q = depolarizing_error(error_prob, 1)
-        noise_model.add_all_qubit_quantum_error(
-            error_1q, ["u1", "u2", "u3"]
-        )
+        noise_model.add_all_qubit_quantum_error(error_1q, ["u1", "u2", "u3"])
 
-        error_2q = depolarizing_error(
-            min(error_prob * 15, _MAX_2Q_ERROR), 2
-        )
+        error_2q = depolarizing_error(min(error_prob * 15, _MAX_2Q_ERROR), 2)
         noise_model.add_all_qubit_quantum_error(error_2q, ["cx"])
 
-        error_readout = depolarizing_error(
-            min(error_prob * 8, _MAX_2Q_ERROR), 1
-        )
+        error_readout = depolarizing_error(min(error_prob * 8, _MAX_2Q_ERROR), 1)
         noise_model.add_all_qubit_quantum_error(error_readout, ["measure"])
 
         return AerSimulator(noise_model=noise_model)
@@ -219,9 +203,7 @@ class NoiseSimulator:
         noise_model = NoiseModel()
 
         error_1q = depolarizing_error(error_prob, 1)
-        noise_model.add_all_qubit_quantum_error(
-            error_1q, ["u1", "u2", "u3", "rx", "ry", "rz"]
-        )
+        noise_model.add_all_qubit_quantum_error(error_1q, ["u1", "u2", "u3", "rx", "ry", "rz"])
 
         error_2q_prob = min(error_prob * 5, _MAX_2Q_ERROR)
         error_2q = depolarizing_error(error_2q_prob, 2)
@@ -233,7 +215,9 @@ class NoiseSimulator:
 
         logger.info(
             "High-noise backend: 1q=%.3f, 2q=%.3f, readout=%.3f",
-            error_prob, error_2q_prob, error_readout_prob,
+            error_prob,
+            error_2q_prob,
+            error_readout_prob,
         )
 
         return AerSimulator(noise_model=noise_model)
@@ -278,9 +262,7 @@ class NoiseSimulator:
                 *error_prob* is outside (0, 1).
         """
         if not 0.0 <= baseline_accuracy <= 1.0:
-            raise ValueError(
-                f"baseline_accuracy must be in [0, 1], got {baseline_accuracy}"
-            )
+            raise ValueError(f"baseline_accuracy must be in [0, 1], got {baseline_accuracy}")
         _validate_error_prob(error_prob)
 
         avg_circuit_depth = 30
@@ -299,6 +281,4 @@ def _validate_error_prob(error_prob: float) -> None:
         ValueError: If *error_prob* is outside the open interval (0, 1).
     """
     if not 0 < error_prob < 1:
-        raise ValueError(
-            f"error_prob must be in (0, 1), got {error_prob}"
-        )
+        raise ValueError(f"error_prob must be in (0, 1), got {error_prob}")

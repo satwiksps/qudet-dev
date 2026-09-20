@@ -59,7 +59,7 @@ class QuantumDriftDetector:
             subtle drift.
 
     Attributes:
-        reference_data\_: Stored reference (training) data, set by
+        reference_data\\_: Stored reference (training) data, set by
             :meth:`fit_reference`.
         threshold: Decision boundary for the MMD test.
 
@@ -110,9 +110,8 @@ class QuantumDriftDetector:
         """
         if self._kernel_computer is None:
             from ..analytics.anomaly import QuantumKernelAnomalyDetector
-            self._kernel_computer = QuantumKernelAnomalyDetector(
-                n_qubits=self.n_qubits
-            )
+
+            self._kernel_computer = QuantumKernelAnomalyDetector(n_qubits=self.n_qubits)
         return self._kernel_computer
 
     def fit_reference(self, X: np.ndarray) -> "QuantumDriftDetector":
@@ -136,7 +135,9 @@ class QuantumDriftDetector:
         self.reference_data_ = X
         logger.info(
             "Reference data stored: shape=%s (samples=%d, features=%d)",
-            X.shape, X.shape[0], X.shape[1],
+            X.shape,
+            X.shape[0],
+            X.shape[1],
         )
         return self
 
@@ -170,9 +171,7 @@ class QuantumDriftDetector:
                 do not match.
         """
         if self.reference_data_ is None:
-            raise ValueError(
-                "Reference data not set.  Call fit_reference() first."
-            )
+            raise ValueError("Reference data not set.  Call fit_reference() first.")
         if X_new.ndim != 2:
             raise ValueError(f"Expected 2D array, got shape {X_new.shape}")
         if X_new.shape[1] != self.reference_data_.shape[1]:
@@ -183,7 +182,8 @@ class QuantumDriftDetector:
 
         logger.info(
             "Computing quantum drift (MMD): ref=%d samples, new=%d samples",
-            self.reference_data_.shape[0], X_new.shape[0],
+            self.reference_data_.shape[0],
+            X_new.shape[0],
         )
 
         k_xx = self.kernel_computer._compute_kernel_matrix(
@@ -194,9 +194,7 @@ class QuantumDriftDetector:
         k_yy = self.kernel_computer._compute_kernel_matrix(X_new, X_new)
         mean_yy = float(np.mean(k_yy))
 
-        k_xy = self.kernel_computer._compute_kernel_matrix(
-            self.reference_data_, X_new
-        )
+        k_xy = self.kernel_computer._compute_kernel_matrix(self.reference_data_, X_new)
         mean_xy = float(np.mean(k_xy))
 
         mmd_score = max(0.0, mean_xx + mean_yy - 2.0 * mean_xy)
@@ -213,7 +211,9 @@ class QuantumDriftDetector:
 
         logger.info(
             "MMD result: score=%.4f, threshold=%.4f, status=%s",
-            result["mmd_score"], result["threshold"], result["status"],
+            result["mmd_score"],
+            result["threshold"],
+            result["status"],
         )
         return result
 
@@ -247,8 +247,6 @@ class QuantumDriftDetector:
             "n_qubits": self.n_qubits,
             "threshold": self.threshold,
             "reference_shape": (
-                self.reference_data_.shape
-                if self.reference_data_ is not None
-                else None
+                self.reference_data_.shape if self.reference_data_ is not None else None
             ),
         }

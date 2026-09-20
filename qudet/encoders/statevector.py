@@ -49,8 +49,7 @@ class StatevectorEncoder(BaseEncoder):
         if n_qubits is not None:
             if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
                 raise ValidationError(
-                    f"n_qubits must be a positive integer or None, "
-                    f"got {n_qubits!r}."
+                    f"n_qubits must be a positive integer or None, " f"got {n_qubits!r}."
                 )
             n_qubits = int(n_qubits)
         self.n_qubits: Optional[int] = n_qubits
@@ -93,20 +92,18 @@ class StatevectorEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
         if len(data) == 0:
             raise EncodingError("data must not be empty.")
 
         # Determine qubit count -----------------------------------------
         if self.n_qubits is not None:
             n_qubits = self.n_qubits
-            required_len = 2 ** n_qubits
+            required_len = 2**n_qubits
         else:
             # Infer from data length, ensuring at least 1 qubit
             n_qubits = max(1, int(np.ceil(np.log2(max(len(data), 2)))))
-            required_len = 2 ** n_qubits
+            required_len = 2**n_qubits
 
         # Pad / truncate ------------------------------------------------
         if len(data) < required_len:

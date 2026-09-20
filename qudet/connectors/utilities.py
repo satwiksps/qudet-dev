@@ -5,9 +5,10 @@ Factory, batch processing, format conversion, train/test splitting, and
 sampling helpers for quantum data pipelines.
 """
 
+from typing import Dict, List, Optional, Union
+
 import numpy as np
 import pandas as pd
-from typing import Optional, Dict, List, Union
 
 
 class DataConnectorFactory:
@@ -162,9 +163,7 @@ class DataFormatConverter:
             return data.to_dict(orient=orient)
         elif isinstance(data, np.ndarray):
             if len(data.shape) == 2:
-                return {
-                    f"col_{i}": data[:, i].tolist() for i in range(data.shape[1])
-                }
+                return {f"col_{i}": data[:, i].tolist() for i in range(data.shape[1])}
             else:
                 return {"data": data.tolist()}
         else:

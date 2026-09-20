@@ -13,7 +13,8 @@ from qiskit.quantum_info import Statevector
 from sklearn.svm import SVC
 
 from qudet.core.base import BaseQuantumEstimator
-from qudet.core.exceptions import NotFittedError, ValidationError
+from qudet.core.exceptions import ValidationError
+
 from ..encoders.rotation import RotationEncoder
 
 logger = logging.getLogger(__name__)
@@ -54,13 +55,9 @@ class QuantumSVC(BaseQuantumEstimator):
         shots: int = 1024,
     ) -> None:
         if n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be >= 1, got {n_qubits}."
-            )
+            raise ValidationError(f"n_qubits must be >= 1, got {n_qubits}.")
         if C <= 0:
-            raise ValidationError(
-                f"C must be > 0, got {C}."
-            )
+            raise ValidationError(f"C must be > 0, got {C}.")
         super().__init__(backend_name=backend_name, shots=shots)
         self.n_qubits = n_qubits
         self.C = C
@@ -72,9 +69,7 @@ class QuantumSVC(BaseQuantumEstimator):
     # Private helpers
     # ------------------------------------------------------------------
 
-    def _compute_kernel_matrix(
-        self, X1: np.ndarray, X2: np.ndarray
-    ) -> np.ndarray:
+    def _compute_kernel_matrix(self, X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
         """Compute quantum kernel ``K_ij = |<φ(x_i)|φ(x_j)>|²``.
 
         The kernel represents the fidelity (overlap) between quantum states
@@ -93,12 +88,7 @@ class QuantumSVC(BaseQuantumEstimator):
         def _to_statevector(x: np.ndarray) -> Statevector:
             circuit = self.encoder.encode(x)
             if hasattr(circuit, "parameters") and len(circuit.parameters) > 0:
-                binding = {
-                    p: v
-                    for p, v in zip(
-                        circuit.parameters, x[: len(circuit.parameters)]
-                    )
-                }
+                binding = {p: v for p, v in zip(circuit.parameters, x[: len(circuit.parameters)])}
                 circuit = circuit.assign_parameters(binding)
             return Statevector.from_instruction(circuit)
 
@@ -119,9 +109,7 @@ class QuantumSVC(BaseQuantumEstimator):
     # Public API
     # ------------------------------------------------------------------
 
-    def fit(
-        self, X: np.ndarray, y: np.ndarray
-    ) -> "QuantumSVC":
+    def fit(self, X: np.ndarray, y: np.ndarray) -> "QuantumSVC":
         """Fit the Quantum SVC on training data.
 
         Args:

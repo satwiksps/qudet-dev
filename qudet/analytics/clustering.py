@@ -13,7 +13,7 @@ from qiskit.quantum_info import Statevector
 from sklearn.base import ClusterMixin
 
 from qudet.core.base import BaseQuantumEstimator
-from qudet.core.exceptions import NotFittedError, ValidationError
+from qudet.core.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -52,17 +52,11 @@ class QuantumKMeans(BaseQuantumEstimator, ClusterMixin):
         shots: int = 1024,
     ) -> None:
         if n_clusters < 1:
-            raise ValidationError(
-                f"n_clusters must be >= 1, got {n_clusters}."
-            )
+            raise ValidationError(f"n_clusters must be >= 1, got {n_clusters}.")
         if n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be >= 1, got {n_qubits}."
-            )
+            raise ValidationError(f"n_qubits must be >= 1, got {n_qubits}.")
         if max_iter < 1:
-            raise ValidationError(
-                f"max_iter must be >= 1, got {max_iter}."
-            )
+            raise ValidationError(f"max_iter must be >= 1, got {max_iter}.")
         super().__init__(backend_name=backend_name, shots=shots)
         self.n_clusters = n_clusters
         self.n_qubits = n_qubits
@@ -106,9 +100,7 @@ class QuantumKMeans(BaseQuantumEstimator, ClusterMixin):
     # Public API
     # ------------------------------------------------------------------
 
-    def fit(
-        self, X: np.ndarray, y: Optional[np.ndarray] = None
-    ) -> "QuantumKMeans":
+    def fit(self, X: np.ndarray, y: Optional[np.ndarray] = None) -> "QuantumKMeans":
         """Run Quantum K-Means clustering on *X*.
 
         Args:
@@ -143,18 +135,12 @@ class QuantumKMeans(BaseQuantumEstimator, ClusterMixin):
         self.centroids_ = X_arr[indices].copy()
 
         for iteration in range(self.max_iter):
-            logger.info(
-                "Q-Means iteration %d/%d.", iteration + 1, self.max_iter
-            )
+            logger.info("Q-Means iteration %d/%d.", iteration + 1, self.max_iter)
 
             # Assignment step
             labels = np.array(
                 [
-                    int(
-                        np.argmin(
-                            [self._quantum_distance(row, c) for c in self.centroids_]
-                        )
-                    )
+                    int(np.argmin([self._quantum_distance(row, c) for c in self.centroids_]))
                     for row in X_arr
                 ]
             )
@@ -199,11 +185,7 @@ class QuantumKMeans(BaseQuantumEstimator, ClusterMixin):
 
         labels = np.array(
             [
-                int(
-                    np.argmin(
-                        [self._quantum_distance(row, c) for c in self.centroids_]
-                    )
-                )
+                int(np.argmin([self._quantum_distance(row, c) for c in self.centroids_]))
                 for row in X_arr
             ]
         )

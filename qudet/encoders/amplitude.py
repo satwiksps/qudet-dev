@@ -49,12 +49,10 @@ class AmplitudeEncoder(BaseEncoder):
             ValidationError: If ``n_qubits`` is not a positive integer.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         self.n_qubits: int = int(n_qubits)
         self.normalize: bool = normalize
-        self.max_features: int = 2 ** n_qubits
+        self.max_features: int = 2**n_qubits
 
     def encode(self, data: np.ndarray) -> QuantumCircuit:
         """Encode classical data as quantum state amplitudes.
@@ -70,9 +68,7 @@ class AmplitudeEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         # Pad to exact size needed
         padded_data = np.zeros(self.max_features)
@@ -97,9 +93,7 @@ class AmplitudeEncoder(BaseEncoder):
             else:
                 # Handle all-zero data → default to |0…0⟩
                 padded_data[0] = 1.0
-                logger.warning(
-                    "All-zero data vector; defaulting to |0…0⟩."
-                )
+                logger.warning("All-zero data vector; defaulting to |0…0⟩.")
 
         qc = QuantumCircuit(self.n_qubits)
         qc.initialize(padded_data, qc.qubits)
@@ -142,9 +136,7 @@ class DensityMatrixEncoder(BaseEncoder):
             ValidationError: If ``n_qubits`` is not a positive integer.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         self.n_qubits: int = int(n_qubits)
 
     def encode(self, data: np.ndarray) -> QuantumCircuit:
@@ -161,9 +153,7 @@ class DensityMatrixEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         qc = QuantumCircuit(self.n_qubits)
 
@@ -195,7 +185,7 @@ class DensityMatrixEncoder(BaseEncoder):
             Complex density matrix of shape ``(2^n_qubits, 2^n_qubits)``.
         """
         data = np.asarray(data, dtype=float)
-        dim = 2 ** self.n_qubits
+        dim = 2**self.n_qubits
         rho = np.zeros((dim, dim), dtype=complex)
 
         norm = np.linalg.norm(data)
@@ -239,14 +229,10 @@ class BasisChangeEncoder(BaseEncoder):
             ValidationError: On invalid arguments.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         basis = basis.lower()
         if basis not in self._VALID_BASES:
-            raise ValidationError(
-                f"basis must be one of {self._VALID_BASES}, got {basis!r}."
-            )
+            raise ValidationError(f"basis must be one of {self._VALID_BASES}, got {basis!r}.")
         self.n_qubits: int = int(n_qubits)
         self.basis: str = basis
 
@@ -269,9 +255,7 @@ class BasisChangeEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         use_basis = basis or self.basis
         qc = QuantumCircuit(self.n_qubits)
@@ -341,13 +325,10 @@ class FeatureMapEncoder(BaseEncoder):
             ValidationError: On invalid arguments.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         if mapping_type not in self._VALID_MAPPINGS:
             raise ValidationError(
-                f"mapping_type must be one of {self._VALID_MAPPINGS}, "
-                f"got {mapping_type!r}."
+                f"mapping_type must be one of {self._VALID_MAPPINGS}, " f"got {mapping_type!r}."
             )
         self.n_qubits: int = int(n_qubits)
         self.mapping_type: str = mapping_type
@@ -368,9 +349,7 @@ class FeatureMapEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         qc = QuantumCircuit(self.n_qubits)
 

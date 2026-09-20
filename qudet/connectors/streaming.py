@@ -5,10 +5,11 @@ Provides buffers, iterators, validators, caches, and batch aggregators
 for processing data in a streaming / online fashion.
 """
 
+from collections import deque
+from typing import Dict, Iterator, List, Optional, Tuple, Union
+
 import numpy as np
 import pandas as pd
-from typing import Optional, Dict, List, Union, Iterator, Tuple
-from collections import deque
 
 
 class StreamingDataBuffer:

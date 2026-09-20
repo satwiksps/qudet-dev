@@ -10,7 +10,7 @@ from typing import List
 
 from qiskit import QuantumCircuit, transpile
 from qiskit.transpiler import PassManager
-from qiskit.transpiler.passes import Optimize1qGatesDecomposition, CommutativeCancellation
+from qiskit.transpiler.passes import CommutativeCancellation, Optimize1qGatesDecomposition
 
 logger = logging.getLogger(__name__)
 
@@ -42,16 +42,11 @@ class CircuitOptimizer:
             ValueError: If *level* is not in the range 0–3.
         """
         if not 0 <= level <= 3:
-            raise ValueError(
-                f"Optimization level must be 0-3, got {level}"
-            )
+            raise ValueError(f"Optimization level must be 0-3, got {level}")
 
         self.level = level
 
-        self.pm = PassManager([
-            Optimize1qGatesDecomposition(),
-            CommutativeCancellation()
-        ])
+        self.pm = PassManager([Optimize1qGatesDecomposition(), CommutativeCancellation()])
 
         logger.info("Circuit optimizer initialized (level %d)", level)
 

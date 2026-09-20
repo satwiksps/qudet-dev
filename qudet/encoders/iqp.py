@@ -6,7 +6,6 @@ methods such as QSVM.
 """
 
 import logging
-from typing import Optional
 
 import numpy as np
 from qiskit import QuantumCircuit
@@ -50,13 +49,9 @@ class IQPEncoder(BaseEncoder):
                 integer.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         if not isinstance(reps, (int, np.integer)) or reps < 1:
-            raise ValidationError(
-                f"reps must be a positive integer, got {reps!r}."
-            )
+            raise ValidationError(f"reps must be a positive integer, got {reps!r}.")
         self.n_qubits: int = int(n_qubits)
         self.reps: int = int(reps)
 
@@ -75,9 +70,7 @@ class IQPEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         qc = QuantumCircuit(self.n_qubits)
         n_features = min(len(data), self.n_qubits)

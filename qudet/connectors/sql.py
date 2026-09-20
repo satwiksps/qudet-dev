@@ -16,6 +16,7 @@ logger = logging.getLogger(__name__)
 
 try:
     from sqlalchemy import create_engine, text
+
     HAS_SQL = True
 except ImportError:
     HAS_SQL = False
@@ -68,9 +69,7 @@ class QuantumSQLLoader:
         encoder_type: str = "angle",
     ) -> None:
         if not HAS_SQL:
-            raise ImportError(
-                "SQLAlchemy not installed. Run 'pip install sqlalchemy'."
-            )
+            raise ImportError("SQLAlchemy not installed. Run 'pip install sqlalchemy'.")
 
         if not connection_string:
             raise ValueError("'connection_string' must not be empty.")

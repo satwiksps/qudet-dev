@@ -12,35 +12,34 @@ Modules:
     composite: Composite, layered, adaptive, and hierarchical encoders.
 """
 
-from .iqp import IQPEncoder
-from .rotation import RotationEncoder
-from .statevector import StatevectorEncoder
-
 # Amplitude encoding
 from .amplitude import (
     AmplitudeEncoder,
-    DensityMatrixEncoder,
     BasisChangeEncoder,
+    DensityMatrixEncoder,
     FeatureMapEncoder,
 )
 
 # Angle and phase encoding
 from .angle_phase import (
     AngleEncoder,
-    PhaseEncoder,
     HybridAnglePhaseEncoder,
     MultiAxisRotationEncoder,
     ParametricAngleEncoder,
+    PhaseEncoder,
 )
 
 # Composite encoding
 from .composite import (
-    CompositeEncoder,
-    LayeredEncoder,
-    DataReuseEncoder,
     AdaptiveEncoder,
+    CompositeEncoder,
+    DataReuseEncoder,
     HierarchicalEncoder,
+    LayeredEncoder,
 )
+from .iqp import IQPEncoder
+from .rotation import RotationEncoder
+from .statevector import StatevectorEncoder
 
 __all__ = [
     # Core encoders
