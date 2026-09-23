@@ -11,7 +11,7 @@ from typing import Optional
 from qiskit_aer import AerSimulator
 
 try:
-    from qiskit_ibm_runtime import QiskitRuntimeService, SamplerV2, Session
+    from qiskit_ibm_runtime import QiskitRuntimeService
 
     HAS_IBM = True
 except ImportError:
@@ -38,7 +38,7 @@ class BackendManager:
         """Factory method to get a quantum backend instance.
 
         Args:
-            name: Backend name. Use ``'simulator'`` for local Aer simulation,
+            name: Use ``'simulator'`` or ``'aer_simulator'`` for local Aer simulation,
                 or an IBM backend name (e.g. ``'ibm_brisbane'``) for cloud QPU.
             token: IBM Quantum API token. If ``None``, looks for saved
                 credentials via ``QiskitRuntimeService``.
@@ -52,7 +52,7 @@ class BackendManager:
         """
         logger.info("Connecting to backend: %s", name)
 
-        if name == "simulator":
+        if name in {"simulator", "aer_simulator"}:
             return AerSimulator(method="statevector")
 
         if not HAS_IBM:

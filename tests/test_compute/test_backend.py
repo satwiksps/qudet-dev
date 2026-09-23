@@ -1,5 +1,9 @@
-# File: tests/test_orchestration/test_backend.py
+from unittest.mock import Mock
 
+import pytest
+from qiskit_aer import AerSimulator
+
+import qudet.compute.backend as backend_module
 from qudet.compute.backend import BackendManager
 
 
@@ -41,13 +45,25 @@ class TestBackendManager:
 
         assert level1 == level2 == level3 == 1
 
-    def test_ibm_backend_fallback(self):
+    def test_ibm_backend_fallback(self, monkeypatch):
         """Test that invalid IBM backend falls back to simulator."""
-        # Try to connect to non-existent backend (will fail gracefully)
+        service = Mock()
+        service.return_value.backend.side_effect = LookupError("unknown backend")
+        monkeypatch.setattr(backend_module, "HAS_IBM", True)
+        monkeypatch.setattr(backend_module, "QiskitRuntimeService", service, raising=False)
         backend = BackendManager.get_backend("ibm_nonexistent")
+        service.return_value.backend.assert_called_once_with("ibm_nonexistent")
+        assert isinstance(backend, AerSimulator)
 
-        # Should fall back to simulator
-        assert backend is not None
+    def test_ibm_requires_optional_dependency(self, monkeypatch):
+        monkeypatch.setattr(backend_module, "HAS_IBM", False)
+        with pytest.raises(ImportError, match="qiskit-ibm-runtime"):
+            BackendManager.get_backend("ibm_brisbane")
+
+    def test_aer_simulator_is_local(self, monkeypatch):
+        monkeypatch.setattr(backend_module, "HAS_IBM", False)
+        backend = BackendManager.get_backend("aer_simulator")
+        assert isinstance(backend, AerSimulator)
 
     def test_get_backend_with_simulator_name(self):
         """Test explicitly requesting simulator."""

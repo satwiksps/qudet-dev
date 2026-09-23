@@ -45,10 +45,11 @@ dependencies = [
 parquet = ["pyarrow>=14.0"]
 sql = ["sqlalchemy>=2.0"]
 crypto = ["cryptography>=41.0"]
-distributed = ["dask[distributed]>=2024.1"]
+distributed = ["dask[dataframe,distributed]>=2024.1"]
 visualization = ["matplotlib>=3.7", "seaborn>=0.13"]
 ibm = ["qiskit-ibm-runtime>=0.20"]
 dev = [
+    "qudet[parquet,sql,crypto,distributed]",
     "pytest>=8.0",
     "pytest-cov>=4.1",
     "black>=24.0",
@@ -73,7 +74,7 @@ qudet = ["datasets/*.csv"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-v --tb=short -x"
+addopts = "-v --tb=short"
 markers = [
     "slow: marks tests as slow",
     "integration: marks integration tests",
