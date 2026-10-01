@@ -8,9 +8,10 @@ Dask, and modern big data platforms. This loader reads row groups efficiently.
 import logging
 from typing import Iterator, Tuple
 
+import numpy as np
 import pandas as pd
 
-from .loader import QuantumDataLoader
+from .loader import QuantumDataLoader, _validate_loader_options
 
 logger = logging.getLogger(__name__)
 
@@ -39,8 +40,7 @@ class QuantumParquetLoader:
     Args:
         filepath: Path to Parquet file.
         batch_size: Number of samples per batch.
-        encoder_type: Encoding for quantum circuits — ``'angle'`` or
-            ``'amplitude'``.
+        encoder_type: One of ``'angle'``, ``'amplitude'``, or ``'iqp'``.
 
     Attributes:
         parquet_file (pyarrow.parquet.ParquetFile): Parquet file handle.
@@ -70,6 +70,7 @@ class QuantumParquetLoader:
         if not HAS_PARQUET:
             raise ImportError("PyArrow not installed. Install with: pip install pyarrow")
 
+        _validate_loader_options(batch_size, encoder_type)
         try:
             self.parquet_file = pq.ParquetFile(filepath)
         except Exception as exc:
@@ -85,7 +86,7 @@ class QuantumParquetLoader:
         logger.info("   • Columns: %d", self.parquet_file.metadata.num_columns)
         logger.info("   • Column names: %s", self.parquet_file.schema.names)
 
-    def __iter__(self) -> Iterator[Tuple[pd.DataFrame, list]]:
+    def __iter__(self) -> Iterator[Tuple[np.ndarray, list]]:
         """Iterate through Parquet file in batches.
 
         Yields chunks from row groups, further split by ``batch_size``.
@@ -93,7 +94,7 @@ class QuantumParquetLoader:
 
         Yields:
             Tuple of ``(batch_data, batch_circuits)`` where *batch_data*
-            is a ``DataFrame`` and *batch_circuits* is a list of
+            is an ``ndarray`` and *batch_circuits* is a list of
             ``QuantumCircuit`` objects.
         """
         total_batches = 0
@@ -106,21 +107,12 @@ class QuantumParquetLoader:
                 self.parquet_file.num_row_groups,
             )
 
-            table_chunk = self.parquet_file.read_row_group(row_group_idx)
-            df_chunk = table_chunk.to_pandas()
-
-            logger.debug("   • Rows in group: %d", len(df_chunk))
-
-            mini_loader = QuantumDataLoader(
-                df_chunk,
-                batch_size=self.batch_size,
-                encoder_type=self.encoder_type,
-            )
-
-            for batch_data, batch_circuits in mini_loader:
-                total_rows += len(batch_data)
+            for batch in self.parquet_file.iter_batches(
+                batch_size=self.batch_size, row_groups=[row_group_idx]
+            ):
+                total_rows += batch.num_rows
                 total_batches += 1
-                yield batch_data, batch_circuits
+                yield from QuantumDataLoader(batch.to_pandas(), self.batch_size, self.encoder_type)
 
         logger.info("Parquet loading complete!")
         logger.info("   • Total batches: %d", total_batches)
@@ -170,9 +162,11 @@ class QuantumParquetLoader:
         if self.parquet_file.num_row_groups == 0:
             raise ValueError("Parquet file is empty")
 
-        table = self.parquet_file.read_row_group(0)
-        df = table.to_pandas()
-        return df.head(n_rows)
+        if n_rows < 0:
+            raise ValueError("n_rows must be non-negative")
+        if n_rows == 0 or self.parquet_file.metadata.num_rows == 0:
+            return self.parquet_file.schema_arrow.empty_table().to_pandas()
+        return next(self.parquet_file.iter_batches(batch_size=n_rows)).to_pandas()
 
     # -- context-manager support ------------------------------------------
 
@@ -183,9 +177,6 @@ class QuantumParquetLoader:
     def __exit__(self, exc_type, exc_val, exc_tb) -> None:
         """Exit the runtime context, closing the underlying Parquet file."""
         if hasattr(self, "parquet_file") and self.parquet_file is not None:
-            # ParquetFile wraps a file-handle; close it if available.
-            reader = getattr(self.parquet_file, "reader", None)
-            if reader is not None and hasattr(reader, "close"):
-                reader.close()
+            self.parquet_file.close()
             self.parquet_file = None
             logger.debug("Parquet file handle closed.")

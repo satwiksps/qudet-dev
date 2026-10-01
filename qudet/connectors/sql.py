@@ -8,9 +8,10 @@ automatic pagination and connection pooling.
 import logging
 from typing import Iterator, Optional, Tuple
 
+import numpy as np
 import pandas as pd
 
-from .loader import QuantumDataLoader
+from .loader import QuantumDataLoader, _validate_loader_options
 
 logger = logging.getLogger(__name__)
 
@@ -39,8 +40,7 @@ class QuantumSQLLoader:
             ``"mysql+pymysql://user:pass@localhost/mydb"``.
         query: SQL query to fetch data.
         batch_size: Rows per batch.
-        encoder_type: Quantum encoder type — ``'angle'`` or
-            ``'amplitude'``.
+        encoder_type: One of ``'angle'``, ``'amplitude'``, or ``'iqp'``.
 
     Attributes:
         engine: SQLAlchemy database engine.
@@ -75,6 +75,7 @@ class QuantumSQLLoader:
             raise ValueError("'connection_string' must not be empty.")
         if not query or not query.strip():
             raise ValueError("'query' must not be empty.")
+        _validate_loader_options(batch_size, encoder_type)
 
         self.engine = create_engine(connection_string)
         self.query = query
@@ -87,8 +88,8 @@ class QuantumSQLLoader:
             encoder_type,
         )
 
-    def __iter__(self) -> Iterator[Tuple[pd.DataFrame, list]]:
-        """Yield batches of ``(DataFrame, circuits)``.
+    def __iter__(self) -> Iterator[Tuple[np.ndarray, list]]:
+        """Yield batches of ``(ndarray, circuits)``.
 
         Each batch is automatically converted to quantum circuits using
         the configured encoder.
@@ -104,17 +105,11 @@ class QuantumSQLLoader:
             )
 
             for chunk_df in chunk_iterator:
-                mini_loader = QuantumDataLoader(
+                yield from QuantumDataLoader(
                     chunk_df,
                     batch_size=self.batch_size,
                     encoder_type=self.encoder_type,
                 )
-
-                try:
-                    data_batch, circuits = next(iter(mini_loader))
-                    yield data_batch, circuits
-                except StopIteration:
-                    continue
 
     def execute_query(self, limit: Optional[int] = None) -> pd.DataFrame:
         """Execute the query and return all results as a ``DataFrame``.
@@ -131,7 +126,7 @@ class QuantumSQLLoader:
         """
         query = self.query
         if limit is not None:
-            query = f"SELECT * FROM ({self.query}) AS _sub LIMIT {int(limit)}"
+            query = f"SELECT * FROM ({self.query.rstrip().removesuffix(';')}) AS _sub LIMIT {int(limit)}"
 
         with self.engine.connect() as conn:
             return pd.read_sql_query(text(query), conn)
@@ -143,11 +138,13 @@ class QuantumSQLLoader:
             Approximate batch count (ceiling division).
         """
         with self.engine.connect() as conn:
-            count_query = f"SELECT COUNT(*) AS cnt FROM ({self.query}) AS _sub"
+            count_query = (
+                f"SELECT COUNT(*) AS cnt FROM ({self.query.rstrip().removesuffix(';')}) AS _sub"
+            )
             result = conn.execute(text(count_query)).fetchone()
             row_count = result[0] if result else 0
 
-        return max(1, (row_count + self.batch_size - 1) // self.batch_size)
+        return (row_count + self.batch_size - 1) // self.batch_size
 
     def close(self) -> None:
         """Close the database connection pool."""

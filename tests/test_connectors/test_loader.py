@@ -84,5 +84,13 @@ def test_loader_invalid_encoder():
     """Test that invalid encoder type raises error."""
     df = pd.DataFrame(np.random.rand(10, 2))
 
-    with pytest.raises((ValueError, Exception)):
-        loader = QuantumDataLoader(df, batch_size=5, encoder_type="invalid")
+    with pytest.raises(ValueError, match="encoder_type"):
+        QuantumDataLoader(df, batch_size=5, encoder_type="invalid")
+
+
+def test_loader_iqp_encoding():
+    df = pd.DataFrame([[1.0, 2.0], [3.0, 4.0]])
+    data, circuits = next(iter(QuantumDataLoader(df, encoder_type="iqp")))
+    np.testing.assert_array_equal(data, df.values)
+    assert len(circuits) == len(df)
+    assert all("rzz" in circuit.count_ops() for circuit in circuits)

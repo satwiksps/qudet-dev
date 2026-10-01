@@ -2,53 +2,28 @@
 Test suite for Quantum Parquet Loader (qudet.connectors.parquet)
 """
 
-import tempfile
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 import pytest
 
-# Check if PyArrow is available
-try:
-    import pyarrow as pa
-    import pyarrow.parquet as pq
-
-    HAS_PARQUET = True
-except ImportError:
-    HAS_PARQUET = False
+from qudet.connectors import parquet
+from qudet.connectors.parquet import QuantumParquetLoader
 
 
-@pytest.mark.skipif(not HAS_PARQUET, reason="PyArrow not installed")
 class TestQuantumParquetLoader:
     """Test cases for QuantumParquetLoader class."""
 
     @pytest.fixture
-    def sample_parquet_file(self):
-        """Create a temporary Parquet file for testing."""
-        # Create sample data
-        df = pd.DataFrame(
-            {
-                "feature1": np.random.randn(100),
-                "feature2": np.random.randn(100),
-                "feature3": np.random.randn(100),
-                "label": np.random.randint(0, 2, 100),
-            }
+    def sample_parquet_file(self, tmp_path):
+        path = tmp_path / "samples.parquet"
+        data = pd.DataFrame(
+            np.arange(400).reshape(100, 4), columns=["feature1", "feature2", "feature3", "label"]
         )
-
-        # Write to temporary Parquet file
-        with tempfile.NamedTemporaryFile(suffix=".parquet", delete=False) as tmp:
-            df.to_parquet(tmp.name)
-            tmp_path = tmp.name
-
-        yield tmp_path
-
-        # Cleanup
-        Path(tmp_path).unlink()
+        data.to_parquet(path, row_group_size=17)
+        return str(path)
 
     def test_initialization(self, sample_parquet_file):
         """Test loader initialization."""
-        from qudet.connectors.parquet import QuantumParquetLoader
 
         loader = QuantumParquetLoader(sample_parquet_file, batch_size=25)
 
@@ -58,14 +33,12 @@ class TestQuantumParquetLoader:
 
     def test_initialization_invalid_file(self):
         """Test error on invalid file path."""
-        from qudet.connectors.parquet import QuantumParquetLoader
 
-        with pytest.raises(Exception):
+        with pytest.raises(ValueError, match="Could not open"):
             QuantumParquetLoader("/nonexistent/file.parquet")
 
     def test_get_metadata(self, sample_parquet_file):
         """Test metadata retrieval."""
-        from qudet.connectors.parquet import QuantumParquetLoader
 
         loader = QuantumParquetLoader(sample_parquet_file)
         metadata = loader.get_metadata()
@@ -81,7 +54,6 @@ class TestQuantumParquetLoader:
 
     def test_get_schema(self, sample_parquet_file):
         """Test schema retrieval."""
-        from qudet.connectors.parquet import QuantumParquetLoader
 
         loader = QuantumParquetLoader(sample_parquet_file)
         schema = loader.get_schema()
@@ -93,7 +65,6 @@ class TestQuantumParquetLoader:
 
     def test_read_sample(self, sample_parquet_file):
         """Test reading sample rows."""
-        from qudet.connectors.parquet import QuantumParquetLoader
 
         loader = QuantumParquetLoader(sample_parquet_file)
         sample = loader.read_sample(n_rows=5)
@@ -104,7 +75,6 @@ class TestQuantumParquetLoader:
 
     def test_iteration(self, sample_parquet_file):
         """Test iteration through batches."""
-        from qudet.connectors.parquet import QuantumParquetLoader
 
         loader = QuantumParquetLoader(sample_parquet_file, batch_size=25)
 
@@ -124,28 +94,35 @@ class TestQuantumParquetLoader:
 
     def test_context_manager(self, sample_parquet_file):
         """Test context manager usage."""
-        from qudet.connectors.parquet import QuantumParquetLoader
 
         with QuantumParquetLoader(sample_parquet_file) as loader:
             assert loader is not None
             assert loader.filepath == sample_parquet_file
 
-    def test_encoder_type_parameter(self, sample_parquet_file):
-        """Test different encoder types."""
-        from qudet.connectors.parquet import QuantumParquetLoader
+    @pytest.mark.parametrize("encoder", ["angle", "amplitude", "iqp"])
+    def test_encoder_type_parameter(self, sample_parquet_file, encoder):
+        with QuantumParquetLoader(
+            sample_parquet_file, batch_size=6, encoder_type=encoder
+        ) as loader:
+            assert loader.encoder_type == encoder
+            rows = []
+            for data, circuits in loader:
+                assert 0 < len(data) == len(circuits) <= 6
+                rows.append(data)
+            np.testing.assert_array_equal(np.vstack(rows), np.arange(400).reshape(100, 4))
 
-        for encoder_type in ["angle", "amplitude", "iqp"]:
-            loader = QuantumParquetLoader(sample_parquet_file, encoder_type=encoder_type)
-            assert loader.encoder_type == encoder_type
+    def test_sample_across_row_groups(self, sample_parquet_file):
+        with QuantumParquetLoader(sample_parquet_file) as loader:
+            np.testing.assert_array_equal(loader.read_sample(21), np.arange(84).reshape(21, 4))
+            assert loader.read_sample(0).shape == (0, 4)
+            assert len(loader.read_sample(200)) == 100
+
+    def test_invalid_batch_size(self, sample_parquet_file):
+        with pytest.raises(ValueError, match="batch_size"):
+            QuantumParquetLoader(sample_parquet_file, batch_size=-1)
 
 
-class TestQuantumParquetLoaderWithoutDependency:
-    """Test cases when PyArrow is not available."""
-
-    @pytest.mark.skipif(HAS_PARQUET, reason="PyArrow is installed")
-    def test_initialization_without_parquet(self):
-        """Test error when PyArrow not available."""
-        from qudet.connectors.parquet import QuantumParquetLoader
-
-        with pytest.raises(ImportError, match="PyArrow not installed"):
-            QuantumParquetLoader("/some/file.parquet")
+def test_initialization_without_parquet(monkeypatch):
+    monkeypatch.setattr(parquet, "HAS_PARQUET", False)
+    with pytest.raises(ImportError, match="PyArrow not installed"):
+        QuantumParquetLoader("/some/file.parquet")
