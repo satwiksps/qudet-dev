@@ -1,99 +1,64 @@
-# File: tests/test_orchestration/test_distributed.py
+"""Check both real Dask scheduling and the serial fallback."""
 
-import numpy as np
+from functools import partial
+
+import dask.dataframe as dd
 import pandas as pd
 import pytest
+from dask.distributed import LocalCluster
+from qiskit import QuantumCircuit
 
-from qudet.compute.distributed import DistributedQuantumProcessor
-from qudet.encoders.statevector import StatevectorEncoder
+from qudet.compute import distributed
+from qudet.encoders import IQPEncoder, StatevectorEncoder
 
 
-@pytest.mark.skip(reason="Dask tokenization incompatibility with closures in current Dask version")
-class TestDistributedQuantumProcessor:
-    """Test suite for DistributedQuantumProcessor."""
+@pytest.fixture
+def samples():
+    # Non-monotone labels expose accidental sorting during partitioning.
+    return pd.DataFrame([[0.6, 0.8], [0.5, 0.3], [0.7, 0.1]], index=[3, 1, 2])
 
-    def test_processor_initialization(self):
-        """Test processor initialization."""
-        encoder = StatevectorEncoder()
-        processor = DistributedQuantumProcessor(encoder=encoder, n_workers=2)
 
-        assert processor.encoder is encoder
-        assert processor.n_workers == 2
+@pytest.mark.parametrize("n_workers", [1, 2, 4])
+def test_serial_fallback(monkeypatch, samples, n_workers):
+    monkeypatch.setattr(distributed, "HAS_DASK", False)
+    encoder = StatevectorEncoder()
+    processor = distributed.DistributedQuantumProcessor(encoder, n_workers)
+    assert processor.client is None
+    assert processor.n_workers == n_workers
+    for data in (samples, samples.to_numpy()):
+        assert processor.process_large_dataset(data) == [
+            encoder.encode(row) for row in samples.to_numpy()
+        ]
+    processor.shutdown()
 
-        # Cleanup
-        processor.shutdown()
 
-    def test_process_small_dataset(self):
-        """Test processing a small dataset (serial fallback)."""
-        encoder = StatevectorEncoder()
-        processor = DistributedQuantumProcessor(encoder=encoder, n_workers=2)
-
-        # Create small dataset
-        data = pd.DataFrame(
-            np.array(
-                [
-                    [0.6, 0.8],
-                    [0.5, 0.866],
-                ]
-            )
-        )
-
-        circuits = processor.process_large_dataset(data)
-
-        # Should return list of circuits
-        assert isinstance(circuits, list)
-        assert len(circuits) == 2
-
-        # Cleanup
-        processor.shutdown()
-
-    def test_process_numpy_array(self):
-        """Test processing numpy array input."""
-        from qudet.encoders.iqp import IQPEncoder
-
-        encoder = IQPEncoder(n_qubits=2, reps=1)
-        processor = DistributedQuantumProcessor(encoder=encoder, n_workers=2)
-
-        # Create numpy array data
-        data = np.array(
-            [
-                [0.6, 0.8],
-                [0.5, 0.3],
-            ]
-        )
-
-        circuits = processor.process_large_dataset(data)
-
-        assert len(circuits) == 2
-
-        # Cleanup
-        processor.shutdown()
-
-    def test_shutdown(self):
-        """Test graceful shutdown."""
-        encoder = StatevectorEncoder()
-        processor = DistributedQuantumProcessor(encoder=encoder, n_workers=1)
-
-        # Should not raise error
-        processor.shutdown()
-
-    def test_different_worker_counts(self):
-        """Test with different worker configurations."""
-        encoder = StatevectorEncoder()
-
-        for n_workers in [1, 2, 4]:
-            processor = DistributedQuantumProcessor(encoder=encoder, n_workers=n_workers)
-
-            data = pd.DataFrame(
-                np.array(
-                    [
-                        [0.6, 0.8],
-                        [0.5, 0.866],
-                    ]
-                )
-            )
-
+@pytest.mark.integration
+def test_distributed_encoding(monkeypatch, samples):
+    # Use an in-process cluster to exercise the scheduler without spawning test runners.
+    monkeypatch.setattr(
+        distributed,
+        "LocalCluster",
+        partial(LocalCluster, processes=False, dashboard_address=None, threads_per_worker=1),
+    )
+    encoder = IQPEncoder(n_qubits=2, reps=1)
+    processor = distributed.DistributedQuantumProcessor(encoder, n_workers=2)
+    try:
+        assert processor.client is not None
+        expected = [encoder.encode(row) for row in samples.to_numpy()]
+        for data in (
+            samples,
+            samples.to_numpy(),
+            dd.from_pandas(samples, npartitions=2, sort=False),
+        ):
             circuits = processor.process_large_dataset(data)
-            assert len(circuits) == 2
+            assert all(isinstance(circuit, QuantumCircuit) for circuit in circuits)
+            assert circuits == expected
+        assert processor.process_large_dataset(samples.iloc[:0]) == []
+    finally:
+        processor.shutdown()
+    assert processor.client.status == "closed"
 
-            processor.shutdown()
+
+def test_invalid_worker_count():
+    with pytest.raises(ValueError, match="n_workers"):
+        distributed.DistributedQuantumProcessor(StatevectorEncoder(), n_workers=0)

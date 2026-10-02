@@ -8,22 +8,30 @@ CPU workers before batch submission to a quantum backend.
 import logging
 from typing import List, Union
 
+import numpy as np
 import pandas as pd
 
 from qudet.core.base import BaseEncoder
 
 logger = logging.getLogger(__name__)
 
-HAS_DASK = False
 try:
     import dask.dataframe as dd
     from dask.distributed import Client, LocalCluster
-
-    HAS_DASK = True
 except ImportError:
     HAS_DASK = False
-except Exception:
-    HAS_DASK = False
+else:
+    HAS_DASK = True
+
+
+def _encode_partition(frame: pd.DataFrame, encoder: BaseEncoder) -> pd.Series:
+    """Send only the encoder to workers, keeping the client and cluster local."""
+    return pd.Series(
+        [encoder.encode(row) for row in frame.to_numpy()],
+        index=frame.index,
+        dtype=object,
+        name="circuits",
+    )
 
 
 class DistributedQuantumProcessor:
@@ -48,6 +56,8 @@ class DistributedQuantumProcessor:
             encoder: Quantum encoder to apply to each data row.
             n_workers: Number of parallel Dask worker processes.
         """
+        if not isinstance(n_workers, int) or n_workers < 1:
+            raise ValueError("n_workers must be a positive integer")
         self.encoder = encoder
         self.n_workers = n_workers
         self.client = None
@@ -60,44 +70,34 @@ class DistributedQuantumProcessor:
         else:
             logger.warning("Dask not installed. Running in serial mode.")
 
-    def process_large_dataset(self, data: Union[pd.DataFrame, "dd.DataFrame"]) -> List:
+    def process_large_dataset(self, data: Union[np.ndarray, pd.DataFrame, "dd.DataFrame"]) -> List:
         """Encode a large dataset in parallel across the Dask cluster.
 
         Args:
             data: Input data to encode. Rows are treated as individual samples.
-                Accepts a pandas or Dask DataFrame.
+                Accepts a 2-D NumPy array, pandas DataFrame or Dask DataFrame.
 
         Returns:
             List of encoded quantum circuits (one per row).
         """
+        if isinstance(data, np.ndarray):
+            if data.ndim != 2:
+                raise ValueError("data must be 2-D")
+            data = pd.DataFrame(data)
+
         if not HAS_DASK:
             logger.info("Dask unavailable — encoding serially")
-            if isinstance(data, pd.DataFrame):
-                data_values = data.values
-            else:
-                data_values = data
-            return [self.encoder.encode(row) for row in data_values]
-
-        logger.info("Distributing %d rows to %d workers", len(data), self.n_workers)
+            return _encode_partition(data, self.encoder).tolist()
 
         if isinstance(data, pd.DataFrame):
-            dask_df = dd.from_pandas(data, npartitions=self.n_workers)
-        else:
-            dask_df = data
+            # Sorting by index here would silently reorder samples relative to labels.
+            data = dd.from_pandas(data, npartitions=self.n_workers, sort=False)
 
-        def encode_partition(df_partition):
-            """Encode a single partition of data (runs on a worker)."""
-            circuits = []
-            for row in df_partition.values:
-                circuits.append(self.encoder.encode(row))
-            return circuits
-
-        results = dask_df.map_partitions(encode_partition, meta=("circuits", "object")).compute()
-
-        flat_list = [item for sublist in results if sublist for item in sublist]
-
-        logger.info("Distributed encoding complete: %d circuits", len(flat_list))
-        return flat_list
+        results = data.map_partitions(
+            _encode_partition, self.encoder, meta=("circuits", "object")
+        ).compute(scheduler=self.client)
+        logger.info("Distributed encoding complete: %d circuits", len(results))
+        return results.tolist()
 
     def shutdown(self) -> None:
         """Gracefully shut down the Dask cluster.
