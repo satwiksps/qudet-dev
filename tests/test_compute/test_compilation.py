@@ -1,4 +1,7 @@
 import numpy as np
+import pytest
+from qiskit import QuantumCircuit
+from qiskit.quantum_info import Operator
 
 from qudet.compute.compilation import (
     QuantumCircuitCompiler,
@@ -47,6 +50,7 @@ class TestQuantumCircuitCompiler:
 
         compiled = compiler.compile(circuit_spec, ["cx"])
         stats = compiler.get_compilation_stats()
+        assert compiled["depth"] == len(compiled["gates"])
 
         assert "original_gates" in stats
         assert "native_gates" in stats
@@ -136,7 +140,7 @@ class TestQuantumNativeGateTranspiler:
 
         transpiled = transpiler.transpile(circuit_spec)
 
-        assert transpiled["native"] == True
+        assert transpiled["native"] is True
         assert len(transpiled["gates"]) > 0
 
     def test_transpile_with_gate_decomposition(self):
@@ -171,3 +175,39 @@ class TestQuantumNativeGateTranspiler:
         transpiled = transpiler.transpile(circuit_spec)
 
         assert all(g["type"] == "rz" for g in transpiled["gates"])
+
+
+@pytest.mark.parametrize("gate", ["h", "x", "y", "z", "t"])
+def test_decomposition_preserves_operator_and_target(gate):
+    spec = {"qubits": 2, "gates": [{"type": gate, "qubit": 1}]}
+    native = ["rx", "ry", "rz"]
+    expected = QuantumCircuit(2)
+    getattr(expected, gate)(1)
+    for result in (
+        QuantumCircuitCompiler().compile(spec, native),
+        QuantumNativeGateTranspiler(native).transpile(spec),
+    ):
+        actual = QuantumCircuit(2)
+        for rotation in result["gates"]:
+            assert rotation["type"] in native
+            getattr(actual, rotation["type"])(rotation["param"], rotation["qubit"])
+        assert Operator(actual).equiv(Operator(expected))
+
+
+def test_transpiler_reports_unsupported_basis():
+    result = QuantumNativeGateTranspiler(["cx"]).transpile({"gates": [{"type": "h"}]})
+    assert result["native"] is False
+
+
+@pytest.mark.parametrize("target", ["qubit", "qubits"])
+def test_rotations_on_distinct_qubits_do_not_cancel(target):
+    gates = [
+        {"type": "rx", "param": np.pi, target: q if target == "qubit" else [q]} for q in (0, 1)
+    ]
+    assert QuantumCircuitOptimizer().optimize({"gates": gates})["gates"] == gates
+
+
+def test_negative_rotation_cancels_and_updates_depth():
+    gates = [{"type": "rz", "param": angle, "qubit": 1} for angle in (0.5, -0.5)]
+    optimized = QuantumCircuitOptimizer().optimize({"gates": gates, "depth": 2})
+    assert optimized == {"gates": [], "depth": 0}
