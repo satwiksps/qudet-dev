@@ -170,6 +170,20 @@ class DataFormatConverter:
             return {"data": data}
 
 
+def _validate_ratios(train: float, val: float, test: float) -> None:
+    if not all(0 <= ratio <= 1 for ratio in (train, val, test)):
+        raise ValueError("Ratios must be between 0 and 1")
+    if abs(train + val + test - 1) > 1e-6:
+        raise ValueError("Ratios must sum to 1.0")
+
+
+def _validate_labels(data, labels) -> np.ndarray:
+    labels = np.asarray(labels)
+    if labels.ndim != 1 or len(labels) != len(data):
+        raise ValueError("labels must contain one label per row")
+    return labels
+
+
 class DataSplitter:
     """Split data into train / validation / test sets.
 
@@ -205,8 +219,7 @@ class DataSplitter:
         Raises:
             ValueError: If the ratios do not sum to 1.0.
         """
-        if abs(train_ratio + val_ratio + test_ratio - 1.0) > 1e-6:
-            raise ValueError("Ratios must sum to 1.0")
+        _validate_ratios(train_ratio, val_ratio, test_ratio)
 
         is_dataframe = isinstance(data, pd.DataFrame)
         data_array = data.values if is_dataframe else data
@@ -256,6 +269,8 @@ class DataSplitter:
             Dictionary with stratified ``'train'``, ``'val'``, ``'test'``
             splits.
         """
+        _validate_ratios(train_ratio, val_ratio, test_ratio)
+        labels = _validate_labels(data, labels)
         is_dataframe = isinstance(data, pd.DataFrame)
         data_array = data.values if is_dataframe else data
 
@@ -323,7 +338,9 @@ class DataSampler:
         is_dataframe = isinstance(data, pd.DataFrame)
         n = len(data)
 
-        indices = self._rng.choice(n, size=min(n_samples, n), replace=replace)
+        indices = self._rng.choice(
+            n, size=n_samples if replace else min(n_samples, n), replace=replace
+        )
 
         if is_dataframe:
             return data.iloc[indices]
@@ -346,36 +363,20 @@ class DataSampler:
         Returns:
             Dictionary with ``'data'`` and ``'labels'`` keys.
         """
-        is_dataframe = isinstance(data, pd.DataFrame)
-        data_array = data.values if is_dataframe else data
+        labels = _validate_labels(data, labels)
+        if n_samples < 0:
+            raise ValueError("n_samples must be non-negative")
+        classes, inverse, counts = np.unique(labels, return_inverse=True, return_counts=True)
+        remaining = min(n_samples, len(labels))
+        selected = []
+        # Assign small classes first, redistributing their unused quota.
+        for i, class_id in enumerate(np.argsort(counts)):
+            quota = remaining // (len(classes) - i)
+            candidates = np.flatnonzero(inverse == class_id)
+            size = min(len(candidates), quota)
+            selected.extend(self._rng.choice(candidates, size=size, replace=False))
+            remaining -= size
 
-        unique_labels = np.unique(labels)
-        samples_per_class = n_samples // len(unique_labels)
-
-        sampled_data = []
-        sampled_labels = []
-
-        for label in unique_labels:
-            class_indices = np.where(labels == label)[0]
-
-            selected = self._rng.choice(
-                class_indices,
-                size=min(samples_per_class, len(class_indices)),
-                replace=False,
-            )
-
-            sampled_data.append(data_array[selected])
-            sampled_labels.extend([label] * len(selected))
-
-        sampled_data = np.vstack(sampled_data)
-
-        if is_dataframe:
-            return {
-                "data": pd.DataFrame(sampled_data),
-                "labels": np.array(sampled_labels),
-            }
-        else:
-            return {
-                "data": sampled_data,
-                "labels": np.array(sampled_labels),
-            }
+        indices = np.asarray(selected, dtype=int)
+        rows = data.iloc[indices] if isinstance(data, pd.DataFrame) else data[indices]
+        return {"data": rows, "labels": labels[indices]}

@@ -42,7 +42,7 @@ class TestDataConnectorFactory:
 
     def test_create_unknown_connector_raises_error(self):
         """Test error on unknown connector."""
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(ValueError, match="Unknown connector"):
             DataConnectorFactory.create_connector("unknown_type")
 
 
@@ -165,14 +165,14 @@ class TestDataSplitter:
 
         assert isinstance(splits["train"], pd.DataFrame)
 
-    def test_split_invalid_ratios(self):
-        """Test error on invalid ratios."""
+    @pytest.mark.parametrize("ratios", [(0.8, 0.2, 0.1), (0.9, 0.2, -0.1), (np.nan, 0, 1)])
+    def test_split_invalid_ratios(self, ratios):
         splitter = DataSplitter()
-        data = np.random.rand(100, 5)
-
-        splits = splitter.split(data, train_ratio=0.7, val_ratio=0.15, test_ratio=0.15)
-
-        assert len(splits["train"]) > 0
+        data = np.arange(10)
+        with pytest.raises(ValueError, match="Ratios"):
+            splitter.split(data, *ratios)
+        with pytest.raises(ValueError, match="Ratios"):
+            splitter.stratified_split(data, data, *ratios)
 
     def test_stratified_split(self):
         """Test stratified splitting."""
@@ -211,7 +211,7 @@ class TestDataSampler:
 
         sample = sampler.random_sample(data, n_samples=5, replace=True)
 
-        assert len(sample) <= 5
+        assert len(sample) == 5
 
     def test_stratified_sample(self):
         """Test stratified sampling."""
@@ -233,7 +233,7 @@ class TestDataSampler:
 
         result = sampler.stratified_sample(data, labels, n_samples=20)
 
-        assert len(result["labels"]) <= 20
+        assert len(result["labels"]) == 20
 
     def test_stratified_sample_with_dataframe(self):
         """Test stratified sampling with DataFrame."""
@@ -244,3 +244,21 @@ class TestDataSampler:
         result = sampler.stratified_sample(df, labels, n_samples=10)
 
         assert isinstance(result["data"], pd.DataFrame)
+
+    def test_stratified_sample_redistributes_shortfall(self):
+        data = pd.DataFrame({"value": range(7)}, index=range(10, 17))
+        labels = np.array([0, 1, 1, 1, 1, 1, 1])
+        result = DataSampler(5).stratified_sample(data, labels, 5)
+        rows = result["data"]
+        assert len(rows) == 5
+        assert rows.index.is_unique
+        pd.testing.assert_frame_equal(rows, data.loc[rows.index])
+        np.testing.assert_array_equal(result["labels"], labels[rows["value"]])
+        assert 0 in result["labels"]
+
+    def test_stratification_rejects_misaligned_labels(self):
+        data = np.arange(4)
+        with pytest.raises(ValueError, match="labels"):
+            DataSampler().stratified_sample(data, np.arange(3), 2)
+        with pytest.raises(ValueError, match="labels"):
+            DataSplitter().stratified_split(data, np.arange(5))

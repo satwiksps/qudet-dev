@@ -1,4 +1,6 @@
 import numpy as np
+import pandas as pd
+import pytest
 
 from qudet.connectors.streaming import (
     BatchAggregator,
@@ -98,16 +100,27 @@ class TestDataStreamIterator:
 
         assert count == 4
 
-    def test_shuffle_option(self):
+    @pytest.mark.parametrize("batch_size", [0, -1])
+    def test_invalid_batch_size(self, batch_size):
+        with pytest.raises(ValueError, match="batch_size"):
+            DataStreamIterator(np.ones((3, 2)), batch_size=batch_size)
+
+    def test_shuffle_option(self, monkeypatch):
         """Test shuffle option."""
         data = np.arange(100).reshape(100, 1)
         iterator1 = DataStreamIterator(data, batch_size=10, shuffle=False)
+
+        def reverse(indices):
+            indices[:] = indices[::-1]
+
+        monkeypatch.setattr(np.random, "shuffle", reverse)
         iterator2 = DataStreamIterator(data, batch_size=10, shuffle=True)
 
         batch1 = next(iter(iterator1))
         batch2 = next(iter(iterator2))
 
-        assert not np.array_equal(batch1, batch2) or True
+        np.testing.assert_array_equal(batch1, data[:10])
+        np.testing.assert_array_equal(batch2, data[::-1][:10])
 
 
 class TestDataValidator:
@@ -116,7 +129,7 @@ class TestDataValidator:
     def test_initialization(self):
         """Test validator initialization."""
         validator = DataValidator(allow_nan=False)
-        assert validator.allow_nan == False
+        assert validator.allow_nan is False
 
     def test_validate_clean_array(self):
         """Test validation of clean array."""
@@ -125,7 +138,7 @@ class TestDataValidator:
 
         is_valid = validator.validate(data)
 
-        assert is_valid == True
+        assert is_valid is True
 
     def test_validate_array_with_nan(self):
         """Test validation rejects NaN values."""
@@ -135,16 +148,26 @@ class TestDataValidator:
 
         is_valid = validator.validate(data)
 
-        assert is_valid == False
+        assert is_valid is False
 
     def test_validate_array_with_nan_allowed(self):
         """Test validation allows NaN when enabled."""
         validator = DataValidator(allow_nan=True)
-        data = np.array([1.0, 2.0, 3.0, 4.0])
+        data = np.array([1.0, np.nan, 3.0, 4.0])
 
         is_valid = validator.validate(data)
 
-        assert is_valid == True
+        assert is_valid is True
+
+    @pytest.mark.parametrize("convert", [np.array, pd.DataFrame])
+    def test_shape_and_infinity(self, convert):
+        validator = DataValidator(expected_shape=(None, 2), allow_nan=True)
+        assert not validator.validate(convert([[1, 2, 3]]))
+        assert "Shape" in validator.get_errors()[0]
+        assert not validator.validate(convert([[1, -np.inf]]))
+        assert "infinite" in validator.get_errors()[0]
+        assert validator.validate(convert([[1, np.nan], [2, 3]]))
+        assert not validator.get_errors()
 
     def test_get_validation_errors(self):
         """Test getting validation errors."""

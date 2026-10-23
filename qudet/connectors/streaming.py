@@ -99,6 +99,8 @@ class DataStreamIterator:
         batch_size: int = 32,
         shuffle: bool = False,
     ):
+        if not isinstance(batch_size, int) or batch_size <= 0:
+            raise ValueError("batch_size must be a positive integer")
         self.batch_size = batch_size
         self.shuffle = shuffle
 
@@ -147,7 +149,7 @@ class DataValidator:
     """Validate data integrity and schema compliance.
 
     Args:
-        expected_shape: Expected data shape (number of dimensions must match).
+        expected_shape: Expected shape. Use ``None`` for a variable dimension.
         expected_dtypes: Expected column data types (for DataFrames).
         allow_nan: If ``True``, NaN values are permitted.
     """
@@ -174,6 +176,15 @@ class DataValidator:
             :meth:`get_errors` for details on failures.
         """
         self.validation_errors = []
+        if self.expected_shape is not None and (
+            len(data.shape) != len(self.expected_shape)
+            or any(
+                expected is not None and actual != expected
+                for actual, expected in zip(data.shape, self.expected_shape)
+            )
+        ):
+            self.validation_errors.append(f"Shape mismatch: {data.shape} vs {self.expected_shape}")
+            return False
 
         if isinstance(data, pd.DataFrame):
             return self._validate_dataframe(data)
@@ -182,31 +193,11 @@ class DataValidator:
 
     def _validate_array(self, data: np.ndarray) -> bool:
         """Validate a numpy array."""
-        if self.expected_shape:
-            if len(data.shape) != len(self.expected_shape):
-                self.validation_errors.append(
-                    f"Shape dimension mismatch: {data.shape} vs {self.expected_shape}"
-                )
-                return False
-
-        # Check for NaN values (only when disallowed).
         if not self.allow_nan and np.isnan(data).any():
             self.validation_errors.append("Array contains NaN values")
-            return False
-
-        # Check for non-finite values (Inf / -Inf).
-        # When allow_nan is True we must not let np.isfinite reject NaN,
-        # so we check only for Inf explicitly.
-        if self.allow_nan:
-            if np.isinf(data).any():
-                self.validation_errors.append("Array contains infinite values")
-                return False
-        else:
-            if not np.isfinite(data).all():
-                self.validation_errors.append("Array contains non-finite values")
-                return False
-
-        return len(self.validation_errors) == 0
+        if np.isinf(data).any():
+            self.validation_errors.append("Array contains infinite values")
+        return not self.validation_errors
 
     def _validate_dataframe(self, data: pd.DataFrame) -> bool:
         """Validate a DataFrame."""
@@ -221,9 +212,9 @@ class DataValidator:
 
         if not self.allow_nan and data.isna().any().any():
             self.validation_errors.append("DataFrame contains NaN values")
-            return False
-
-        return len(self.validation_errors) == 0
+        if data.isin([np.inf, -np.inf]).any().any():
+            self.validation_errors.append("DataFrame contains infinite values")
+        return not self.validation_errors
 
     def get_errors(self) -> List[str]:
         """Return the list of validation errors from the last call."""
