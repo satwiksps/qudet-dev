@@ -7,6 +7,7 @@ Tests CategoricalEncoder, TargetEncoder, FrequencyEncoder, BinningEncoder.
 import numpy as np
 import pytest
 
+from qudet.core.exceptions import NotFittedError, ValidationError
 from qudet.transforms.encoding import (
     BinningEncoder,
     CategoricalEncoder,
@@ -87,7 +88,7 @@ class TestCategoricalEncoder:
     def test_unfitted_transform_raises(self, categorical_data):
         """Test transform before fit raises error."""
         encoder = CategoricalEncoder()
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(NotFittedError):
             encoder.transform(categorical_data)
 
     def test_numeric_data_encoding(self):
@@ -177,7 +178,7 @@ class TestTargetEncoder:
         """Test transform before fit raises error."""
         X, y = target_data
         encoder = TargetEncoder()
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(NotFittedError):
             encoder.transform(X)
 
 
@@ -226,7 +227,7 @@ class TestFrequencyEncoder:
     def test_unfitted_transform_raises(self, frequency_data):
         """Test transform before fit raises error."""
         encoder = FrequencyEncoder()
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(NotFittedError):
             encoder.transform(frequency_data)
 
     def test_high_frequency_values(self, frequency_data):
@@ -241,6 +242,19 @@ class TestFrequencyEncoder:
         assert np.max(col1_encodings) <= 1.0
 
 
+@pytest.mark.parametrize("method", ["label", "onehot", "binary"])
+def test_categorical_unknown_and_refit(method):
+    encoder = CategoricalEncoder(method=method)
+    encoder.fit(np.array([["a", "b"], ["c", "d"]]))
+    encoder.fit(np.array([["a"], ["b"]]))
+    assert encoder.get_n_features_out() == encoder.transform(np.array([["a"]])).shape[1]
+    with pytest.raises(ValidationError, match="Unknown category"):
+        encoder.transform(np.array([["c"]]))
+    ignored = CategoricalEncoder(method=method, handle_unknown="ignore")
+    ignored.fit(np.array([["a"], ["b"]]))
+    assert not ignored.transform(np.array([["c"]])).any()
+
+
 class TestBinningEncoder:
     """Test BinningEncoder."""
 
@@ -249,6 +263,17 @@ class TestBinningEncoder:
         """Create continuous data."""
         np.random.seed(42)
         return np.random.randn(100, 3) * 10 + 50
+
+    @pytest.mark.parametrize("method", ["quantile", "uniform", "kmeans"])
+    def test_edges_and_out_of_range_values(self, method):
+        encoder = BinningEncoder(n_bins=2, method=method)
+        encoder.fit(np.array([[0.0], [1.0], [9.0], [10.0]]))
+        result = encoder.transform(np.array([[-1], [0], [2], [8], [10], [11]]))
+        np.testing.assert_array_equal(result.ravel(), [0, 0, 0, 1, 1, 1])
+
+    def test_constant_column_has_one_bin(self):
+        encoder = BinningEncoder(n_bins=3).fit(np.ones((4, 1)))
+        assert not encoder.transform(np.array([[-1], [1], [2]])).any()
 
     def test_quantile_binning(self, continuous_data):
         """Test quantile binning."""
@@ -307,7 +332,7 @@ class TestBinningEncoder:
     def test_unfitted_transform_raises(self, continuous_data):
         """Test transform before fit raises error."""
         encoder = BinningEncoder()
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(NotFittedError):
             encoder.transform(continuous_data)
 
     def test_different_n_bins(self, continuous_data):

@@ -54,6 +54,13 @@ def test_feature_selector_with_target():
     assert "A" in selected.columns or selected.columns[0] == 0  # Index-based or name-based
 
 
+def test_feature_selector_matches_array_targets_by_position():
+    X = pd.DataFrame({"noise": [0, 1, 1, 0], "signal": [0, 1, 2, 3]}, index=[8, 3, 5, 9])
+    selector = QuantumFeatureSelector(1)
+    assert selector.fit(X, np.arange(4)).selected_features_ == ["signal"]
+    assert selector.fit(X, X["signal"].iloc[::-1]).selected_features_ == ["signal"]
+
+
 def test_kmeans_convergence():
     """
     Test if Q-Means runs without crashing and assigns labels.

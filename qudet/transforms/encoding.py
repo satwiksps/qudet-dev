@@ -60,6 +60,8 @@ class CategoricalEncoder(BaseReducer):
         if isinstance(X, pd.DataFrame):
             X = X.values
 
+        self.categories_.clear()
+        self.encoding_map_.clear()
         for col_idx in range(X.shape[1]):
             unique_vals = np.unique(X[:, col_idx])
             self.categories_[col_idx] = unique_vals
@@ -92,6 +94,9 @@ class CategoricalEncoder(BaseReducer):
             X = X.values
         else:
             X = X.copy()
+
+        if X.ndim != 2 or X.shape[1] != len(self.categories_):
+            raise ValidationError("X must have the same number of features as the fitted data.")
 
         if self.method == "label":
             return self._encode_label(X)
@@ -129,6 +134,8 @@ class CategoricalEncoder(BaseReducer):
                     if val in self.encoding_map_[col_idx]:
                         cat_idx = self.encoding_map_[col_idx][val]
                         onehot[row_idx, cat_idx] = 1
+                    elif self.handle_unknown == "error":
+                        raise ValidationError(f"Unknown category: {val}")
 
                 encoded_parts.append(onehot)
 
@@ -151,6 +158,8 @@ class CategoricalEncoder(BaseReducer):
                         cat_idx = mapping[val]
                         bits = [(cat_idx >> i) & 1 for i in range(n_bits)]
                         binary[row_idx, :] = bits
+                    elif self.handle_unknown == "error":
+                        raise ValidationError(f"Unknown category: {val}")
 
                 encoded_parts.append(binary)
 
@@ -451,6 +460,7 @@ class BinningEncoder(BaseReducer):
         if isinstance(X, pd.DataFrame):
             X = X.values
 
+        self.bin_edges_.clear()
         for col_idx in range(X.shape[1]):
             col_data = X[:, col_idx]
 
@@ -462,9 +472,10 @@ class BinningEncoder(BaseReducer):
                 from sklearn.cluster import KMeans
 
                 kmeans = KMeans(n_clusters=self.n_bins, random_state=42, n_init=10)
-                kmeans.fit_predict(col_data.reshape(-1, 1))
+                kmeans.fit(col_data.reshape(-1, 1))
                 centers = np.sort(kmeans.cluster_centers_.ravel())
-                edges = np.concatenate([[col_data.min()], centers, [col_data.max()]])
+                midpoints = (centers[1:] + centers[:-1]) / 2
+                edges = np.concatenate([[col_data.min()], midpoints, [col_data.max()]])
             else:
                 edges = np.percentile(col_data, np.linspace(0, 100, self.n_bins + 1))
 
@@ -499,12 +510,12 @@ class BinningEncoder(BaseReducer):
         else:
             X = X.copy()
 
+        if X.ndim != 2 or X.shape[1] != len(self.bin_edges_):
+            raise ValidationError("X must have the same number of features as the fitted data.")
         X_binned = np.zeros_like(X, dtype=int)
-
-        for col_idx in range(X.shape[1]):
-            if col_idx in self.bin_edges_:
-                edges = self.bin_edges_[col_idx]
-                X_binned[:, col_idx] = np.digitize(X[:, col_idx], edges, right=False) - 1
+        for col_idx, edges in self.bin_edges_.items():
+            # Only interior edges separate bins. Extremes stay in the outer bins.
+            X_binned[:, col_idx] = np.digitize(X[:, col_idx], edges[1:-1])
 
         return X_binned
 

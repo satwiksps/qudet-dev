@@ -86,6 +86,8 @@ class QuantumFeatureSelector(BaseQuantumEstimator):
 
         # Ensure we have a DataFrame for correlation-based logic.
         if isinstance(X, np.ndarray):
+            if isinstance(y, pd.Series):
+                y = y.to_numpy()
             if X.ndim != 2:
                 raise ValidationError(f"X must be 2-D, got shape {X.shape}.")
             X = pd.DataFrame(X, columns=[f"feature_{i}" for i in range(X.shape[1])])
@@ -94,10 +96,15 @@ class QuantumFeatureSelector(BaseQuantumEstimator):
                 f"X must be a numpy array or pandas DataFrame, " f"got {type(X).__name__}."
             )
 
-        if isinstance(y, np.ndarray):
-            y = pd.Series(y, name="target")
-        elif not isinstance(y, pd.Series):
-            y = pd.Series(np.asarray(y), name="target")
+        if np.ndim(y) != 1 or len(y) != len(X):
+            raise ValidationError("y must contain one target per row of X.")
+        if not isinstance(y, pd.Series):
+            # Arrays have positional labels. Avoid alignment on a new RangeIndex.
+            y = pd.Series(np.asarray(y), index=X.index, name="target")
+        elif not y.index.equals(X.index):
+            if not y.index.is_unique or not X.index.is_unique or not X.index.isin(y.index).all():
+                raise ValidationError("The indices of X and y must match.")
+            y = y.reindex(X.index)
 
         logger.info(
             "Selecting %d features from %d candidates on backend '%s'.",
@@ -106,8 +113,9 @@ class QuantumFeatureSelector(BaseQuantumEstimator):
             self.backend_name,
         )
 
-        corr_matrix = X.corr().abs()
-        target_corr = X.corrwith(y).abs()
+        # Constant columns have undefined correlations and contribute no signal.
+        corr_matrix = X.corr().abs().fillna(0.0)
+        target_corr = X.corrwith(y).abs().fillna(0.0)
 
         features = X.columns.tolist()
         n = len(features)
