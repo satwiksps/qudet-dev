@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from qiskit import QuantumCircuit
 
+from qudet.core.exceptions import ValidationError
 from qudet.encoders.angle_phase import (
     AngleEncoder,
     HybridAnglePhaseEncoder,
@@ -61,7 +62,7 @@ class TestAngleEncoder:
 
     def test_invalid_angle_type(self):
         """Test invalid angle type raises error."""
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(ValidationError):
             AngleEncoder(n_qubits=2, angle_type="invalid")
 
     def test_scaled_encoding(self):
@@ -213,7 +214,7 @@ class TestMultiAxisRotationEncoder:
 
     def test_invalid_axis(self):
         """Test invalid axis raises error."""
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(ValidationError):
             MultiAxisRotationEncoder(n_qubits=2, axes=["invalid"])
 
     def test_get_available_axes(self):
@@ -281,7 +282,7 @@ class TestParametricAngleEncoder:
         """Test updating with invalid parameter count raises error."""
         encoder = ParametricAngleEncoder(n_qubits=2, n_params=2)
 
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(ValueError):
             encoder.update_parameters(np.array([0.1]))
 
     def test_parameter_reproducibility(self):

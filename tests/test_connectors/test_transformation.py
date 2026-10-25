@@ -63,7 +63,7 @@ class TestDataTransformer:
         transformer = DataTransformer()
         data = np.array([[1, 2], [3, 4]])
 
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(ValueError):
             transformer.transform(data)
 
     def test_dataframe_support(self):
@@ -145,7 +145,7 @@ class TestDataQualityChecker:
 
         is_quality = checker.check_quality(data)
 
-        assert is_quality == True
+        assert is_quality is True
 
     def test_completeness_check(self):
         """Test completeness checking."""
@@ -163,7 +163,7 @@ class TestDataQualityChecker:
 
         is_valid = checker._check_validity(data)
 
-        assert is_valid == False
+        assert is_valid is False
 
     def test_distribution_check(self):
         """Test distribution checking."""

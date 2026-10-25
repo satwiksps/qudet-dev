@@ -171,7 +171,7 @@ class TestWorkflow:
         workflow = Workflow("test_workflow", "Test")
 
         id1 = workflow.add_task("task1", "operation1", {"param": "value"})
-        id2 = workflow.add_task("task2", "operation2", dependencies=[id1])
+        workflow.add_task("task2", "operation2", dependencies=[id1])
 
         with tempfile.NamedTemporaryFile(mode="w", delete=False, suffix=".json") as f:
             filename = f.name

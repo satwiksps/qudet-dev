@@ -8,6 +8,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
+from qudet.core.exceptions import NotFittedError
 from qudet.transforms.feature_engineering import (
     DataBalancer,
     FeatureScaler,
@@ -81,7 +82,7 @@ class TestFeatureScaler:
     def test_unfitted_transform_raises(self, sample_data):
         """Test transform before fit raises error."""
         scaler = FeatureScaler()
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(NotFittedError):
             scaler.transform(sample_data)
 
     def test_get_scaling_params(self, sample_data):
@@ -166,7 +167,7 @@ class TestFeatureSelector:
         X = np.random.randn(100, 20)
 
         selector = FeatureSelector(n_features=5)
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(NotFittedError):
             selector.transform(X)
 
 
@@ -226,7 +227,7 @@ class TestOutlierRemover:
     def test_unfitted_transform_raises(self, data_with_outliers):
         """Test transform before fit raises error."""
         remover = OutlierRemover()
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(NotFittedError):
             remover.transform(data_with_outliers)
 
 
@@ -291,7 +292,7 @@ class TestDataBalancer:
         """Test transform before fit raises error."""
         X, y = imbalanced_data
         balancer = DataBalancer()
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(NotFittedError):
             balancer.transform(X)
 
     def test_balanced_preserved_after_balance(self, imbalanced_data):

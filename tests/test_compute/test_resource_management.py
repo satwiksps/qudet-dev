@@ -28,7 +28,7 @@ class TestQuantumResourceAllocator:
         """Test error when insufficient qubits available."""
         allocator = QuantumResourceAllocator(total_qubits=5)
 
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(ValueError):
             allocator.allocate_qubits("task1", n_qubits=10)
 
     def test_deallocate_qubits(self):
@@ -53,7 +53,7 @@ class TestQuantumResourceAllocator:
         allocator = QuantumResourceAllocator(max_circuit_depth=100)
         allocator.allocate_qubits("task1", n_qubits=3)
 
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(ValueError):
             allocator.update_resource_usage("task1", depth=200, n_gates=50)
 
     def test_get_resource_summary(self):
@@ -100,7 +100,7 @@ class TestQuantumPriorityScheduler:
         scheduler.enqueue_task("task1", priority=5)
         scheduler.enqueue_task("task2", priority=5)
 
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(ValueError):
             scheduler.enqueue_task("task3", priority=5)
 
     def test_dequeue_task(self):
@@ -132,7 +132,7 @@ class TestQuantumPriorityScheduler:
         """Test error when dequeuing from empty queue."""
         scheduler = QuantumPriorityScheduler()
 
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(ValueError):
             scheduler.dequeue_task()
 
     def test_get_queue_status(self):

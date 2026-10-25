@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from qiskit import QuantumCircuit
 
+from qudet.core.exceptions import ValidationError
 from qudet.encoders.amplitude import (
     AmplitudeEncoder,
     BasisChangeEncoder,
@@ -168,7 +169,7 @@ class TestBasisChangeEncoder:
 
     def test_invalid_basis(self):
         """Test invalid basis raises error."""
-        with pytest.raises((ValueError, Exception)):
+        with pytest.raises(ValidationError):
             BasisChangeEncoder(n_qubits=2, basis="invalid")
 
     def test_supported_bases(self):
@@ -289,8 +290,8 @@ class TestAmplitudeEncodingIntegration:
         data_array = np.array(data_list)
         data_tuple = tuple(data_list)
 
-        circuit_array = encoder.encode(data_array)
-        assert circuit_array.num_qubits == 2
+        for data in (data_list, data_array, data_tuple):
+            assert encoder.encode(data).num_qubits == 2
 
     def test_encoder_consistency(self):
         """Test that same data produces consistent encoding."""
