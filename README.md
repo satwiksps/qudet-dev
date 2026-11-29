@@ -56,6 +56,9 @@ pip install qudet
 ### Optional Dependencies
 
 ```bash
+# Parquet files
+pip install "qudet[parquet]"
+
 # SQL database connectors
 pip install "qudet[sql]"
 
@@ -90,7 +93,7 @@ print(f"QuDET installed successfully! Generated a {circuit.num_qubits}-qubit cir
 
 ## Examples & Tutorials
 
-Check out the `examples/` directory in this repository! We provide a highly informative **Kickstart Guide** (`kickstart_guide.ipynb`) that walks you through an end-to-end real-world workflow using all 6 QuDET modules on a wine quality dataset.
+The [Kickstart Guide](examples/kickstart_guide.ipynb) walks through all six modules using the bundled wine dataset. Install `qudet[parquet,crypto]` and launch the notebook from `examples/` so it can find the dataset. The guide uses the local Aer simulator and needs no IBM account.
 
 ## Development Setup
 
@@ -105,8 +108,10 @@ source .venv/bin/activate
 # Windows
 .venv\Scripts\activate
 
-pip install -e ".[dev]"
+python -m pip install -e ".[dev]"
 ```
+
+The development extra includes the SQL, Parquet, encryption and Dask dependencies used by the tests. The IBM backend tests use a simulated service and never submit jobs.
 
 ## Feedback and Contributions
 
@@ -124,8 +129,13 @@ Contributions are welcome! Please:
 ## Testing
 
 ```bash
-# Run all tests
-pytest
+# Run the local CI checks from the repository root
+python -m pip check
+ruff check .
+python -m black --check qudet tests
+python -m pytest
+python -m build
+python -m twine check --strict dist/*
 
 # Run with coverage
 pytest --cov=qudet --cov-report=term-missing
@@ -137,6 +147,7 @@ pytest tests/test_encoders/ -v
 pytest -m "not slow"
 ```
 
+The [CI workflow](.github/workflows/ci.yml) runs on pull requests and pushes to `main`. It tests Python 3.10 through 3.13, builds both distribution formats and checks that the wheel works independently of the checkout.
 
 ## License
 

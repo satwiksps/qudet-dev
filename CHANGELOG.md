@@ -5,6 +5,21 @@ All notable changes to QuDET will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- CI checks for Python 3.10 through 3.13, linting and distribution builds.
+- IQP encoding for DataFrame, SQL and Parquet loaders.
+
+### Fixed
+- Included test dependencies in the development extra and the typing marker in the package.
+- Preserved row order in distributed encoding and kept Dask clients out of worker tasks.
+- Corrected empty SQL batch counts and Parquet previews across row groups.
+- Preserved gate targets and operator equivalence in circuit decomposition and optimization.
+- Corrected sampling, input validation, categorical encoding and bin boundaries.
+- Kept features and targets together during feature selection and in the kickstart guide.
+- Routed `aer_simulator` to the local simulator without requiring IBM credentials.
+
 ## [1.0.0] - 2026-06-20
 
 ### Added

@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=68.0", "wheel"]
+requires = ["setuptools>=77.0.3", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -7,7 +7,7 @@ name = "qudet"
 version = "1.0.0"
 description = "Quantum Data Engineering Toolkit — A modular Python framework for quantum-enhanced data pipelines."
 readme = "README.md"
-license = {text = "Apache-2.0"}
+license = "Apache-2.0"
 requires-python = ">=3.10"
 authors = [
     {name = "Satwik Sai Prakash Sahoo", email = "sahoospsatwik@gmail.com"},
@@ -20,7 +20,6 @@ classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
-    "License :: OSI Approved :: Apache Software License",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.10",
@@ -70,7 +69,7 @@ Changelog = "https://github.com/satwiksps/qudet-dev/blob/main/CHANGELOG.md"
 include = ["qudet*"]
 
 [tool.setuptools.package-data]
-qudet = ["datasets/*.csv"]
+qudet = ["datasets/*.csv", "py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
