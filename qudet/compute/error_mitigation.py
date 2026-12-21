@@ -10,8 +10,9 @@ Note:
     ``NoiseModel`` or equivalent libraries.
 """
 
-import numpy as np
 from typing import Dict, List
+
+import numpy as np
 
 
 class QuantumErrorMitigation:
@@ -55,9 +56,9 @@ class QuantumErrorMitigation:
             ``self``, for method chaining.
         """
         self.calibration_data = {
-            'test_circuits': len(test_circuits),
-            'error_rate': float(np.mean(1.0 - results)),
-            'method': self.mitigation_method
+            "test_circuits": len(test_circuits),
+            "error_rate": float(np.mean(1.0 - results)),
+            "method": self.mitigation_method,
         }
         return self
 
@@ -83,7 +84,7 @@ class QuantumErrorMitigation:
 
     def _zne_mitigation(self, results: np.ndarray) -> np.ndarray:
         """Zero-noise extrapolation mitigation (simplified)."""
-        error_rate = self.calibration_data['error_rate']
+        error_rate = self.calibration_data["error_rate"]
         correction_factor = 1.0 / (1.0 - error_rate) if error_rate < 1.0 else 1.0
         mitigated = results * correction_factor
         return np.clip(mitigated, 0.0, 1.0)
@@ -118,9 +119,7 @@ class QuantumNoiseModel:
             ValueError: If *error_rate* is outside [0, 1].
         """
         if not 0.0 <= error_rate <= 1.0:
-            raise ValueError(
-                f"error_rate must be in [0, 1], got {error_rate}"
-            )
+            raise ValueError(f"error_rate must be in [0, 1], got {error_rate}")
         self.noise_type = noise_type
         self.error_rate = error_rate
 
@@ -144,8 +143,7 @@ class QuantumNoiseModel:
         n_qubits = int(np.log2(len(state_vector)))
         if qubit_index < 0 or qubit_index >= n_qubits:
             raise ValueError(
-                f"qubit_index {qubit_index} out of range for "
-                f"{n_qubits}-qubit state vector"
+                f"qubit_index {qubit_index} out of range for " f"{n_qubits}-qubit state vector"
             )
 
         if self.noise_type == "depolarizing":
@@ -155,9 +153,7 @@ class QuantumNoiseModel:
         else:
             return state_vector
 
-    def _apply_depolarizing_noise(
-        self, state: np.ndarray, qubit_index: int
-    ) -> np.ndarray:
+    def _apply_depolarizing_noise(self, state: np.ndarray, qubit_index: int) -> np.ndarray:
         """Apply simplified depolarizing noise to a specific qubit.
 
         For each basis-state pair that differs only at ``qubit_index``,
@@ -175,9 +171,7 @@ class QuantumNoiseModel:
         norm = np.linalg.norm(noisy_state)
         return noisy_state / norm if norm > 0 else noisy_state
 
-    def _apply_amplitude_damping(
-        self, state: np.ndarray, qubit_index: int
-    ) -> np.ndarray:
+    def _apply_amplitude_damping(self, state: np.ndarray, qubit_index: int) -> np.ndarray:
         """Apply simplified amplitude-damping noise to a specific qubit.
 
         Damps the |1⟩ component of the target qubit towards |0⟩.
@@ -200,10 +194,7 @@ class QuantumNoiseModel:
         Returns:
             Dictionary with ``'type'`` and ``'error_rate'`` keys.
         """
-        return {
-            'type': self.noise_type,
-            'error_rate': self.error_rate
-        }
+        return {"type": self.noise_type, "error_rate": self.error_rate}
 
 
 class QuantumCalibrationalAnalyzer:
@@ -239,19 +230,19 @@ class QuantumCalibrationalAnalyzer:
 
     def _extract_gate_errors(self, backend_name: str, cal_data: Dict) -> None:
         """Extract single- and two-qubit gate errors."""
-        single = cal_data.get('single_qubit_error', 1e-3)
-        two = cal_data.get('two_qubit_error', 5e-3)
+        single = cal_data.get("single_qubit_error", 1e-3)
+        two = cal_data.get("two_qubit_error", 5e-3)
         self.gate_errors[backend_name] = {
-            'single_qubit': single,
-            'two_qubit': two,
-            'average': (single + two) / 2
+            "single_qubit": single,
+            "two_qubit": two,
+            "average": (single + two) / 2,
         }
 
     def _extract_readout_errors(self, backend_name: str, cal_data: Dict) -> None:
         """Extract readout error rates."""
-        self.readout_errors[backend_name] = cal_data.get('readout_error', 1e-2)
+        self.readout_errors[backend_name] = cal_data.get("readout_error", 1e-2)
 
-    def get_gate_error(self, backend_name: str, gate_type: str = 'average') -> float:
+    def get_gate_error(self, backend_name: str, gate_type: str = "average") -> float:
         """Get the gate error rate for a backend.
 
         Args:
@@ -288,7 +279,7 @@ class QuantumCalibrationalAnalyzer:
         Returns:
             Estimated fidelity in [0, 1].
         """
-        gate_error = self.get_gate_error(backend_name, 'average')
+        gate_error = self.get_gate_error(backend_name, "average")
         readout_error = self.get_readout_error(backend_name)
 
         circuit_error = 1.0 - (1.0 - gate_error) ** n_gates

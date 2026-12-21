@@ -12,12 +12,23 @@ from typing import Iterator, Tuple
 import numpy as np
 import pandas as pd
 
+from ..encoders.iqp import IQPEncoder
 from ..encoders.rotation import RotationEncoder
 from ..encoders.statevector import StatevectorEncoder
 
 logger = logging.getLogger(__name__)
 
-_VALID_ENCODER_TYPES = {"angle", "amplitude"}
+_VALID_ENCODER_TYPES = {"angle", "amplitude", "iqp"}
+
+
+def _validate_loader_options(batch_size: int, encoder_type: str) -> None:
+    """Validate options before opening a file or database connection."""
+    if type(batch_size) is not int or batch_size <= 0:
+        raise ValueError(f"'batch_size' must be a positive integer, got {batch_size!r}.")
+    if encoder_type not in _VALID_ENCODER_TYPES:
+        raise ValueError(
+            f"Unknown encoder_type {encoder_type!r}. Choose from {sorted(_VALID_ENCODER_TYPES)}."
+        )
 
 
 class QuantumDataLoader:
@@ -31,7 +42,7 @@ class QuantumDataLoader:
         data: Classical feature data.  Must be a 2-D ``DataFrame``.
         batch_size: Number of samples per batch.  Must be a positive integer.
         encoder_type: Quantum encoding strategy — ``'angle'`` (rotation
-            encoding) or ``'amplitude'`` (statevector encoding).
+            encoding), ``'amplitude'`` (statevector encoding), or ``'iqp'``.
 
     Raises:
         TypeError: If *data* is not a ``pandas.DataFrame``.
@@ -51,18 +62,8 @@ class QuantumDataLoader:
         encoder_type: str = "angle",
     ) -> None:
         if not isinstance(data, pd.DataFrame):
-            raise TypeError(
-                f"'data' must be a pandas DataFrame, got {type(data).__name__}."
-            )
-        if not isinstance(batch_size, int) or batch_size <= 0:
-            raise ValueError(
-                f"'batch_size' must be a positive integer, got {batch_size!r}."
-            )
-        if encoder_type not in _VALID_ENCODER_TYPES:
-            raise ValueError(
-                f"Unknown encoder_type {encoder_type!r}. "
-                f"Choose from {sorted(_VALID_ENCODER_TYPES)}."
-            )
+            raise TypeError(f"'data' must be a pandas DataFrame, got {type(data).__name__}.")
+        _validate_loader_options(batch_size, encoder_type)
 
         self.data = data
         self.batch_size = batch_size
@@ -71,6 +72,8 @@ class QuantumDataLoader:
 
         if encoder_type == "angle":
             self.encoder = RotationEncoder(n_qubits=self.n_features)
+        elif encoder_type == "iqp":
+            self.encoder = IQPEncoder(n_qubits=self.n_features)
         else:  # amplitude
             self.encoder = StatevectorEncoder()
 
@@ -90,13 +93,11 @@ class QuantumDataLoader:
             ``QuantumCircuit`` objects.
         """
         n_samples = len(self.data)
-        indices = np.arange(n_samples)
-
         for start_idx in range(0, n_samples, self.batch_size):
-            end_idx = min(start_idx + self.batch_size, n_samples)
-            batch_indices = indices[start_idx:end_idx]
-
-            batch_values = self.data.iloc[batch_indices].values
+            # Keep batches independent of the caller's DataFrame.
+            batch_values = self.data.iloc[start_idx : start_idx + self.batch_size].to_numpy(
+                copy=True
+            )
 
             circuits = [self.encoder.encode(row) for row in batch_values]
 

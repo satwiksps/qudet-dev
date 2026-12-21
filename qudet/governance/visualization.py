@@ -10,6 +10,7 @@ import numpy as np
 
 try:
     import matplotlib.pyplot as plt
+
     HAS_MATPLOTLIB = True
 except ImportError:
     HAS_MATPLOTLIB = False
@@ -19,8 +20,7 @@ def _require_matplotlib() -> None:
     """Raise ``ImportError`` if ``matplotlib`` is not installed."""
     if not HAS_MATPLOTLIB:
         raise ImportError(
-            "matplotlib is required for visualisation. "
-            "Install it with: pip install matplotlib"
+            "matplotlib is required for visualisation. " "Install it with: pip install matplotlib"
         )
 
 

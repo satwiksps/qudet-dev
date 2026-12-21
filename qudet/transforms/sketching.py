@@ -40,9 +40,7 @@ class StreamingHasher(BaseReducer):
 
     def __init__(self, n_features: int = 1024) -> None:
         self.n_features = n_features
-        self.hasher_ = FeatureHasher(
-            n_features=self.n_features, input_type="dict"
-        )
+        self.hasher_ = FeatureHasher(n_features=self.n_features, input_type="dict")
 
     def fit(
         self,
@@ -60,9 +58,7 @@ class StreamingHasher(BaseReducer):
         """
         return self
 
-    def transform(
-        self, X: Union[pd.DataFrame, List[Dict]]
-    ) -> np.ndarray:
+    def transform(self, X: Union[pd.DataFrame, List[Dict]]) -> np.ndarray:
         """Hash each record into a fixed-width vector.
 
         Args:

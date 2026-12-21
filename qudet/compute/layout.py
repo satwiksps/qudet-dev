@@ -50,7 +50,7 @@ class HardwareLayoutSelector:
         Returns:
             Indices of the best qubits to use.
         """
-        if hasattr(self.backend, 'name') and 'aer_simulator' in self.backend.name.lower():
+        if hasattr(self.backend, "name") and "aer_simulator" in self.backend.name.lower():
             return list(range(min(n_qubits, self.backend.num_qubits)))
 
         try:
@@ -68,20 +68,19 @@ class HardwareLayoutSelector:
 
             sorted_qubits = sorted(readout_errors, key=readout_errors.get)
 
-            best_qubits = sorted_qubits[:min(n_qubits, len(sorted_qubits))]
+            best_qubits = sorted_qubits[: min(n_qubits, len(sorted_qubits))]
 
             avg_error = np.mean([readout_errors[q] for q in best_qubits])
             logger.info(
                 "Selected best qubits: %s (avg error: %.4f)",
-                best_qubits, avg_error,
+                best_qubits,
+                avg_error,
             )
 
             return best_qubits
 
         except Exception as e:
-            logger.warning(
-                "Could not query backend properties (%s). Using default layout.", e
-            )
+            logger.warning("Could not query backend properties (%s). Using default layout.", e)
             return list(range(min(n_qubits, self.backend.num_qubits)))
 
     def get_qubit_error_rates(self) -> Dict[int, Optional[float]]:

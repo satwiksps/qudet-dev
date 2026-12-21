@@ -5,7 +5,7 @@ rich quantum feature representations.
 """
 
 import logging
-from typing import Union, Optional, List, Callable, Dict
+from typing import Callable, Dict, List, Optional
 
 import numpy as np
 from qiskit import QuantumCircuit
@@ -46,9 +46,7 @@ class CompositeEncoder(BaseEncoder):
             ValidationError: If ``n_qubits`` is not a positive integer.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         self.n_qubits: int = int(n_qubits)
         self.encoders: List[BaseEncoder] = list(encoders) if encoders else []
 
@@ -81,9 +79,7 @@ class CompositeEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         if not self.encoders:
             return QuantumCircuit(self.n_qubits)
@@ -158,13 +154,9 @@ class LayeredEncoder(BaseEncoder):
             ValidationError: On invalid constructor arguments.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         if not isinstance(n_layers, (int, np.integer)) or n_layers < 1:
-            raise ValidationError(
-                f"n_layers must be a positive integer, got {n_layers!r}."
-            )
+            raise ValidationError(f"n_layers must be a positive integer, got {n_layers!r}.")
         if entangle_type not in self._VALID_ENTANGLE_TYPES:
             raise ValidationError(
                 f"entangle_type must be one of {self._VALID_ENTANGLE_TYPES}, "
@@ -188,9 +180,7 @@ class LayeredEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         qc = QuantumCircuit(self.n_qubits)
 
@@ -214,9 +204,7 @@ class LayeredEncoder(BaseEncoder):
 
             # Phase accumulation
             for i in range(self.n_qubits):
-                phase = (
-                    data[i % len(data)] * layer if len(data) > 0 else 0.0
-                )
+                phase = data[i % len(data)] * layer if len(data) > 0 else 0.0
                 qc.p(phase, i)
 
         return qc
@@ -231,9 +219,7 @@ class LayeredEncoder(BaseEncoder):
             ValidationError: If ``n_layers`` is not a positive integer.
         """
         if not isinstance(n_layers, (int, np.integer)) or n_layers < 1:
-            raise ValidationError(
-                f"n_layers must be a positive integer, got {n_layers!r}."
-            )
+            raise ValidationError(f"n_layers must be a positive integer, got {n_layers!r}.")
         self.n_layers = int(n_layers)
 
 
@@ -262,13 +248,9 @@ class DataReuseEncoder(BaseEncoder):
             ValidationError: On invalid arguments.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         if not isinstance(n_reuses, (int, np.integer)) or n_reuses < 1:
-            raise ValidationError(
-                f"n_reuses must be a positive integer, got {n_reuses!r}."
-            )
+            raise ValidationError(f"n_reuses must be a positive integer, got {n_reuses!r}.")
         self.n_qubits: int = int(n_qubits)
         self.n_reuses: int = int(n_reuses)
 
@@ -286,25 +268,19 @@ class DataReuseEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         qc = QuantumCircuit(self.n_qubits)
         features_per_reuse = self.n_qubits // self.n_reuses
 
         for reuse_idx in range(self.n_reuses):
             start_qubit = reuse_idx * features_per_reuse
-            end_qubit = min(
-                (reuse_idx + 1) * features_per_reuse, self.n_qubits
-            )
+            end_qubit = min((reuse_idx + 1) * features_per_reuse, self.n_qubits)
 
             for qubit in range(start_qubit, end_qubit):
                 if len(data) > 0:
                     data_idx = (qubit - start_qubit) % len(data)
-                    angle = data[data_idx] * (
-                        1.0 + reuse_idx * np.pi / self.n_reuses
-                    )
+                    angle = data[data_idx] * (1.0 + reuse_idx * np.pi / self.n_reuses)
                 else:
                     angle = 0.0
 
@@ -354,9 +330,7 @@ class AdaptiveEncoder(BaseEncoder):
             ValidationError: If ``n_qubits`` is invalid.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         self.n_qubits: int = int(n_qubits)
         self.strategies: Dict[str, Callable] = (
             strategies if strategies is not None else self._default_strategies()
@@ -392,15 +366,11 @@ class AdaptiveEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         use_strategy = strategy or self.selected_strategy
         if use_strategy not in self.strategies:
-            logger.warning(
-                "Unknown strategy %r — falling back to 'auto'.", use_strategy
-            )
+            logger.warning("Unknown strategy %r — falling back to 'auto'.", use_strategy)
             use_strategy = "auto"
 
         return self.strategies[use_strategy](data)
@@ -521,16 +491,10 @@ class HierarchicalEncoder(BaseEncoder):
             ValidationError: On invalid constructor arguments.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
+        if not isinstance(hierarchy_levels, (int, np.integer)) or hierarchy_levels < 1:
             raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
-        if (
-            not isinstance(hierarchy_levels, (int, np.integer))
-            or hierarchy_levels < 1
-        ):
-            raise ValidationError(
-                f"hierarchy_levels must be a positive integer, "
-                f"got {hierarchy_levels!r}."
+                f"hierarchy_levels must be a positive integer, " f"got {hierarchy_levels!r}."
             )
         self.n_qubits: int = int(n_qubits)
         self.hierarchy_levels: int = int(hierarchy_levels)
@@ -550,9 +514,7 @@ class HierarchicalEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         qc = QuantumCircuit(self.n_qubits)
 

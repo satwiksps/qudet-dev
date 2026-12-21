@@ -14,7 +14,7 @@ from qiskit.quantum_info import Statevector
 from sklearn.kernel_ridge import KernelRidge
 
 from qudet.core.base import BaseQuantumEstimator
-from qudet.core.exceptions import NotFittedError, ValidationError
+from qudet.core.exceptions import ValidationError
 
 logger = logging.getLogger(__name__)
 
@@ -87,9 +87,7 @@ class QuantumKernelRegressor(BaseQuantumEstimator):
 
         return qc
 
-    def _compute_kernel_matrix(
-        self, X1: np.ndarray, X2: np.ndarray
-    ) -> np.ndarray:
+    def _compute_kernel_matrix(self, X1: np.ndarray, X2: np.ndarray) -> np.ndarray:
         """Compute quantum kernel via fidelity between encoded states.
 
         ``K(x_i, x_j) = |<ψ(x_i)|ψ(x_j)>|²``
@@ -104,16 +102,12 @@ class QuantumKernelRegressor(BaseQuantumEstimator):
         n1, n2 = len(X1), len(X2)
         k_mat = np.zeros((n1, n2))
 
-        states1 = [
-            Statevector(self._create_encoding_circuit(x)) for x in X1
-        ]
+        states1 = [Statevector(self._create_encoding_circuit(x)) for x in X1]
 
         if X1 is X2 or np.array_equal(X1, X2):
             states2 = states1
         else:
-            states2 = [
-                Statevector(self._create_encoding_circuit(x)) for x in X2
-            ]
+            states2 = [Statevector(self._create_encoding_circuit(x)) for x in X2]
 
         for i in range(n1):
             for j in range(n2):
@@ -154,9 +148,7 @@ class QuantumKernelRegressor(BaseQuantumEstimator):
         if X_arr.ndim != 2:
             raise ValidationError(f"X must be 2-D, got shape {X_arr.shape}.")
 
-        logger.info(
-            "Training QuantumKernelRegressor on %d samples.", len(X_arr)
-        )
+        logger.info("Training QuantumKernelRegressor on %d samples.", len(X_arr))
 
         self.train_data_ = X_arr
         kernel_matrix = self._compute_kernel_matrix(X_arr, X_arr)

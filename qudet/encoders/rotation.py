@@ -5,7 +5,6 @@ providing a simple and efficient quantum data loading strategy.
 """
 
 import logging
-from typing import Optional
 
 import numpy as np
 from qiskit import QuantumCircuit
@@ -41,9 +40,7 @@ class RotationEncoder(BaseEncoder):
             ValidationError: If ``n_qubits`` is not a positive integer.
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
-            raise ValidationError(
-                f"n_qubits must be a positive integer, got {n_qubits!r}."
-            )
+            raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
         self.n_qubits: int = int(n_qubits)
 
     def encode(self, data: np.ndarray) -> QuantumCircuit:
@@ -62,9 +59,7 @@ class RotationEncoder(BaseEncoder):
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
-            raise EncodingError(
-                f"data must be a 1-D array, got shape {data.shape}."
-            )
+            raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
         qc = QuantumCircuit(self.n_qubits)
 

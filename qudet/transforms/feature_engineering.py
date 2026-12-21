@@ -99,9 +99,7 @@ class FeatureScaler(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "FeatureScaler has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("FeatureScaler has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -161,9 +159,7 @@ class FeatureSelector(BaseReducer):
 
     def __init__(self, n_features: int = 10, method: str = "f_classif") -> None:
         if not isinstance(n_features, int) or n_features < 1:
-            raise ValidationError(
-                f"n_features must be a positive integer, got {n_features!r}"
-            )
+            raise ValidationError(f"n_features must be a positive integer, got {n_features!r}")
         self.n_features = n_features
         self.method = method
         self.selector: Optional[SelectKBest] = None
@@ -188,9 +184,7 @@ class FeatureSelector(BaseReducer):
             ValidationError: If *y* is ``None``.
         """
         if y is None:
-            raise ValidationError(
-                "FeatureSelector requires target labels y for fitting."
-            )
+            raise ValidationError("FeatureSelector requires target labels y for fitting.")
         if isinstance(X, pd.DataFrame):
             X = X.values
         if isinstance(y, pd.Series):
@@ -227,9 +221,7 @@ class FeatureSelector(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if self.selector is None:
-            raise NotFittedError(
-                "FeatureSelector has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("FeatureSelector has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -319,9 +311,7 @@ class OutlierRemover(BaseReducer):
         elif self.method == "isolation":
             self._mean = np.mean(X, axis=0)
             distances = np.linalg.norm(X - self._mean, axis=1)
-            self._dist_threshold = float(
-                np.mean(distances) + self.threshold * np.std(distances)
-            )
+            self._dist_threshold = float(np.mean(distances) + self.threshold * np.std(distances))
         else:
             raise ValidationError(
                 f"Unknown outlier detection method {self.method!r}. "
@@ -348,9 +338,7 @@ class OutlierRemover(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "OutlierRemover has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("OutlierRemover has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -361,9 +349,7 @@ class OutlierRemover(BaseReducer):
     def _compute_inlier_mask(self, X: np.ndarray) -> np.ndarray:
         """Return a boolean mask where ``True`` marks inlier rows."""
         if self.method == "iqr":
-            return np.all(
-                (X >= self._lower_bound) & (X <= self._upper_bound), axis=1
-            )
+            return np.all((X >= self._lower_bound) & (X <= self._upper_bound), axis=1)
         elif self.method == "zscore":
             z_scores = np.abs((X - self._mean) / self._std)
             return np.all(z_scores < self.threshold, axis=1)
@@ -386,9 +372,7 @@ class OutlierRemover(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "OutlierRemover has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("OutlierRemover has not been fitted. Call fit() first.")
         if isinstance(X, pd.DataFrame):
             X = X.values
         mask = self._compute_inlier_mask(X)
@@ -446,9 +430,7 @@ class DataBalancer(BaseReducer):
             ValidationError: If *y* is ``None``.
         """
         if y is None:
-            raise ValidationError(
-                "DataBalancer requires target labels y for fitting."
-            )
+            raise ValidationError("DataBalancer requires target labels y for fitting.")
         if isinstance(X, pd.DataFrame):
             X = X.values
         if isinstance(y, pd.Series):
@@ -482,9 +464,7 @@ class DataBalancer(BaseReducer):
             ValidationError: If *X* length does not match stored *y*.
         """
         if self.class_counts_ is None or self._y_fit is None:
-            raise NotFittedError(
-                "DataBalancer has not been fitted. Call fit(X, y) first."
-            )
+            raise NotFittedError("DataBalancer has not been fitted. Call fit(X, y) first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -510,17 +490,14 @@ class DataBalancer(BaseReducer):
             ``(balanced_X, balanced_y)`` tuple.
         """
         if self.class_counts_ is None or self._y_fit is None:
-            raise NotFittedError(
-                "DataBalancer has not been fitted. Call fit(X, y) first."
-            )
+            raise NotFittedError("DataBalancer has not been fitted. Call fit(X, y) first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
 
         if X.shape[0] != self._y_fit.shape[0]:
             raise ValidationError(
-                f"X has {X.shape[0]} samples but fit() stored "
-                f"{self._y_fit.shape[0]} labels."
+                f"X has {X.shape[0]} samples but fit() stored " f"{self._y_fit.shape[0]} labels."
             )
 
         return self._balance(X, self._y_fit)
@@ -529,9 +506,7 @@ class DataBalancer(BaseReducer):
     # Internal balancing strategies
     # ------------------------------------------------------------------
 
-    def _balance(
-        self, X: np.ndarray, y: np.ndarray
-    ) -> Tuple[np.ndarray, np.ndarray]:
+    def _balance(self, X: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """Dispatch to the configured balancing method."""
         if self.method == "oversample":
             return self._oversample(X, y)
@@ -545,9 +520,7 @@ class DataBalancer(BaseReducer):
                 "Choose from 'oversample', 'undersample', 'smote'."
             )
 
-    def _oversample(
-        self, X: np.ndarray, y: np.ndarray
-    ) -> Tuple[np.ndarray, np.ndarray]:
+    def _oversample(self, X: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """Oversample minority classes to match the majority class count."""
         unique_classes = np.unique(y)
         max_count = max(np.sum(y == cls) for cls in unique_classes)
@@ -570,9 +543,7 @@ class DataBalancer(BaseReducer):
 
         return np.vstack(X_balanced), np.hstack(y_balanced)
 
-    def _undersample(
-        self, X: np.ndarray, y: np.ndarray
-    ) -> Tuple[np.ndarray, np.ndarray]:
+    def _undersample(self, X: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """Undersample majority classes to match the minority class count."""
         unique_classes = np.unique(y)
         min_count = min(np.sum(y == cls) for cls in unique_classes)
@@ -595,9 +566,7 @@ class DataBalancer(BaseReducer):
 
         return np.vstack(X_balanced), np.hstack(y_balanced)
 
-    def _smote_balance(
-        self, X: np.ndarray, y: np.ndarray
-    ) -> Tuple[np.ndarray, np.ndarray]:
+    def _smote_balance(self, X: np.ndarray, y: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
         """SMOTE-like synthetic sample generation for minority classes."""
         unique_classes = np.unique(y)
         max_count = max(np.sum(y == cls) for cls in unique_classes)
@@ -636,7 +605,6 @@ class DataBalancer(BaseReducer):
         return {
             "class_counts": self.class_counts_,
             "imbalance_ratio": (
-                max(self.class_counts_.values())
-                / min(self.class_counts_.values())
+                max(self.class_counts_.values()) / min(self.class_counts_.values())
             ),
         }

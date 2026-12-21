@@ -23,6 +23,7 @@ logger = logging.getLogger(__name__)
 
 try:
     from cryptography.fernet import Fernet
+
     HAS_CRYPTOGRAPHY = True
 except ImportError:
     HAS_CRYPTOGRAPHY = False
@@ -75,18 +76,23 @@ class SecureAccessControl:
         self.roles = {
             AccessLevel.VIEWER.value: {"data:read", "reports:view"},
             AccessLevel.USER.value: {
-                "data:read", "data:write", "algorithms:run", "reports:view",
+                "data:read",
+                "data:write",
+                "algorithms:run",
+                "reports:view",
             },
             AccessLevel.ADMIN.value: {
-                "data:read", "data:write", "algorithms:run", "reports:view",
-                "users:manage", "policies:edit",
+                "data:read",
+                "data:write",
+                "algorithms:run",
+                "reports:view",
+                "users:manage",
+                "policies:edit",
             },
             AccessLevel.SUPERUSER.value: {"*"},
         }
 
-    def add_user(
-        self, username: str, password: str, role: AccessLevel
-    ) -> bool:
+    def add_user(self, username: str, password: str, role: AccessLevel) -> bool:
         """Add a user to the system.
 
         Args:
@@ -123,9 +129,7 @@ class SecureAccessControl:
         logger.info("User '%s' created with role '%s'.", username, role.value)
         return True
 
-    def authenticate(
-        self, username: str, password: str
-    ) -> Tuple[bool, Optional[str]]:
+    def authenticate(self, username: str, password: str) -> Tuple[bool, Optional[str]]:
         """Authenticate a user and return a time-limited token.
 
         Args:
@@ -136,9 +140,7 @@ class SecureAccessControl:
             Tuple of ``(success, token)``.  *token* is ``None`` on failure.
         """
         if username not in self.users:
-            self._log_access_attempt(
-                username, "authentication", "failure", "user_not_found"
-            )
+            self._log_access_attempt(username, "authentication", "failure", "user_not_found")
             return False, None
 
         user = self.users[username]
@@ -147,18 +149,14 @@ class SecureAccessControl:
 
         if not hmac.compare_digest(user["password_hash"], password_hash):
             user["access_attempts"] += 1
-            self._log_access_attempt(
-                username, "authentication", "failure", "invalid_password"
-            )
+            self._log_access_attempt(username, "authentication", "failure", "invalid_password")
             return False, None
 
         user["access_attempts"] = 0
         user["last_access"] = datetime.now().isoformat()
 
         token = self._generate_token(username)
-        self._log_access_attempt(
-            username, "authentication", "success", "authenticated"
-        )
+        self._log_access_attempt(username, "authentication", "success", "authenticated")
         return True, token
 
     def validate_token(self, token: str) -> Optional[str]:
@@ -215,9 +213,7 @@ class SecureAccessControl:
         Returns:
             Hex-encoded hash string.
         """
-        return hashlib.pbkdf2_hmac(
-            "sha256", password.encode(), salt, 100_000
-        ).hex()
+        return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 100_000).hex()
 
     def _generate_token(self, username: str) -> str:
         """Generate a time-limited authentication token.
@@ -235,17 +231,17 @@ class SecureAccessControl:
         }
         return token
 
-    def _log_access_attempt(
-        self, username: str, action: str, status: str, details: str
-    ) -> None:
+    def _log_access_attempt(self, username: str, action: str, status: str, details: str) -> None:
         """Log an access attempt to the audit trail."""
-        self.access_log.append({
-            "timestamp": datetime.now().isoformat(),
-            "username": username,
-            "action": action,
-            "status": status,
-            "details": details,
-        })
+        self.access_log.append(
+            {
+                "timestamp": datetime.now().isoformat(),
+                "username": username,
+                "action": action,
+                "status": status,
+                "details": details,
+            }
+        )
 
     def get_user_info(self, username: str) -> Optional[Dict]:
         """Get user information (excluding sensitive fields).
@@ -359,9 +355,7 @@ class EncryptionManager:
 
         return True, data_id
 
-    def decrypt_data(
-        self, data_id: str, key_id: str
-    ) -> Tuple[bool, Optional[str]]:
+    def decrypt_data(self, data_id: str, key_id: str) -> Tuple[bool, Optional[str]]:
         """Decrypt previously encrypted data.
 
         Args:
@@ -461,9 +455,7 @@ class SecurityMonitor:
             ValueError: If *alert_threshold* is not positive.
         """
         if alert_threshold <= 0:
-            raise ValueError(
-                f"alert_threshold must be positive, got {alert_threshold}"
-            )
+            raise ValueError(f"alert_threshold must be positive, got {alert_threshold}")
         self.alert_threshold = alert_threshold
         self.security_events: List[Dict] = []
         self.alerts: List[Dict] = []
@@ -495,9 +487,7 @@ class SecurityMonitor:
         if severity == "critical":
             self._generate_alert(event)
 
-    def detect_anomalies(
-        self, user: str, max_failed_attempts: int = 5
-    ) -> List[Dict]:
+    def detect_anomalies(self, user: str, max_failed_attempts: int = 5) -> List[Dict]:
         """Detect anomalous behaviour for a user.
 
         Args:
@@ -510,9 +500,7 @@ class SecurityMonitor:
         anomalies: List[Dict] = []
 
         user_events = [e for e in self.security_events if e["source"] == user]
-        failed_attempts = sum(
-            1 for e in user_events if "failed" in e["event_type"].lower()
-        )
+        failed_attempts = sum(1 for e in user_events if "failed" in e["event_type"].lower())
 
         if failed_attempts > max_failed_attempts:
             anomaly = {

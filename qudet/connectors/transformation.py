@@ -7,7 +7,7 @@ ingestion and quantum encoding.
 
 import hashlib
 from datetime import datetime
-from typing import Dict, List, Optional, Union
+from typing import Dict, List, Union
 
 import numpy as np
 import pandas as pd
@@ -217,9 +217,7 @@ class DataQualityChecker:
     def _check_completeness(self, data: Union[np.ndarray, pd.DataFrame]) -> bool:
         """Check data completeness (fraction of non-null values)."""
         if isinstance(data, pd.DataFrame):
-            completeness = 1.0 - data.isna().sum().sum() / (
-                len(data) * len(data.columns)
-            )
+            completeness = 1.0 - data.isna().sum().sum() / (len(data) * len(data.columns))
         else:
             completeness = 1.0 - np.isnan(data).sum() / data.size
 

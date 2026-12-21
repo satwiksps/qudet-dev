@@ -9,7 +9,6 @@ import logging
 from typing import Tuple
 
 import numpy as np
-from qiskit import QuantumCircuit
 from qiskit.quantum_info import Statevector
 
 from qudet.core.base import BaseEncoder
@@ -64,8 +63,7 @@ class DataIntegrityCheck:
         """
         if not isinstance(encoder, BaseEncoder):
             raise TypeError(
-                f"encoder must be a BaseEncoder instance, "
-                f"got {type(encoder).__name__}"
+                f"encoder must be a BaseEncoder instance, " f"got {type(encoder).__name__}"
             )
 
         try:
@@ -77,6 +75,7 @@ class DataIntegrityCheck:
 
         # Use isinstance check on the encoder type rather than string matching
         from qudet.encoders.statevector import StatevectorEncoder
+
         if isinstance(encoder, StatevectorEncoder):
             try:
                 norm_data = original_data / np.linalg.norm(original_data)
@@ -96,9 +95,7 @@ class DataIntegrityCheck:
             except ValueError:
                 raise
             except Exception as e:
-                raise ValueError(
-                    f"StatevectorEncoder integrity check failed: {e}"
-                ) from e
+                raise ValueError(f"StatevectorEncoder integrity check failed: {e}") from e
 
         return True
 
@@ -135,6 +132,7 @@ class DataIntegrityCheck:
 
         # Use isinstance for type check
         from qudet.encoders.statevector import StatevectorEncoder
+
         if isinstance(encoder, StatevectorEncoder):
             norm_data = original_data / np.linalg.norm(original_data)
             squared_data = np.abs(norm_data) ** 2
@@ -142,12 +140,12 @@ class DataIntegrityCheck:
             n = min(len(squared_data), len(probs))
             fidelity = float(np.sum(np.sqrt(squared_data[:n] * probs[:n])))
         else:
-            fidelity = float(np.sum(probs ** 2))
+            fidelity = float(np.sum(probs**2))
 
         probs_nonzero = probs[probs > 0]
         entropy = float(-np.sum(probs_nonzero * np.log2(probs_nonzero + 1e-10)))
 
-        purity = float(np.sum(probs ** 2))
+        purity = float(np.sum(probs**2))
 
         return {
             "encoder": encoder_name,
@@ -186,7 +184,5 @@ class DataIntegrityCheck:
                 num_failed += 1
                 logger.warning("Sample %d failed: %s", i, str(e)[:100])
 
-        logger.info(
-            "Batch verification: %d/%d passed", num_passed, len(data_batch)
-        )
+        logger.info("Batch verification: %d/%d passed", num_passed, len(data_batch))
         return num_passed, num_failed

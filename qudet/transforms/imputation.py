@@ -19,7 +19,7 @@ logger = logging.getLogger(__name__)
 
 
 class QuantumImputer(BaseReducer):
-    """Fills missing values using quantum-kernel-based clustering.
+    r"""Fills missing values using quantum-kernel-based clustering.
 
     Algorithm:
 
@@ -48,9 +48,7 @@ class QuantumImputer(BaseReducer):
 
     def __init__(self, n_clusters: int = 3) -> None:
         if not isinstance(n_clusters, int) or n_clusters < 1:
-            raise ValidationError(
-                f"n_clusters must be a positive integer, got {n_clusters!r}"
-            )
+            raise ValidationError(f"n_clusters must be a positive integer, got {n_clusters!r}")
         self.n_clusters = n_clusters
 
         # Lazy import to avoid circular dependency at module level
@@ -89,8 +87,7 @@ class QuantumImputer(BaseReducer):
 
         if X_clean.shape[0] == 0:
             raise ValidationError(
-                "No complete (NaN-free) rows found in X. "
-                "Cannot fit QuantumImputer."
+                "No complete (NaN-free) rows found in X. " "Cannot fit QuantumImputer."
             )
         if X_clean.shape[0] < self.n_clusters:
             raise ValidationError(
@@ -102,17 +99,14 @@ class QuantumImputer(BaseReducer):
         self.clusterer.fit(X_clean)
 
         logger.info(
-            "QuantumImputer fitted with %d clusters on %d complete rows "
-            "(out of %d total)",
+            "QuantumImputer fitted with %d clusters on %d complete rows " "(out of %d total)",
             self.n_clusters,
             X_clean.shape[0],
             data.shape[0],
         )
         return self
 
-    def transform(
-        self, X: Union[pd.DataFrame, np.ndarray]
-    ) -> np.ndarray:
+    def transform(self, X: Union[pd.DataFrame, np.ndarray]) -> np.ndarray:
         """Fill missing values in *X* using cluster centroids.
 
         Args:
@@ -128,9 +122,7 @@ class QuantumImputer(BaseReducer):
                 the training data.
         """
         if self.n_features_ is None:
-            raise NotFittedError(
-                "QuantumImputer has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("QuantumImputer has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             data = X.values.copy().astype(float)
@@ -158,8 +150,7 @@ class QuantumImputer(BaseReducer):
 
             # Find nearest cluster
             distances = [
-                self.clusterer._quantum_distance(temp_row, c)
-                for c in self.clusterer.centroids_
+                self.clusterer._quantum_distance(temp_row, c) for c in self.clusterer.centroids_
             ]
             best_cluster = int(np.argmin(distances))
             centroid = self.clusterer.centroids_[best_cluster]

@@ -1,70 +1,45 @@
-"""Tests for SQL Loader"""
+"""Exercise SQL loaders against SQLite without a database service."""
 
+import numpy as np
 import pytest
-import pandas as pd
-from unittest.mock import Mock, MagicMock
+from qiskit import QuantumCircuit
+
+from qudet.connectors import sql
 from qudet.connectors.sql import QuantumSQLLoader
 
+DATABASE = "sqlite:///:memory:"
+QUERY = "SELECT 1 AS a, 2 AS b UNION ALL SELECT 3, 4 UNION ALL SELECT 5, 6;"
 
-class TestQuantumSQLLoader:
-    """Test suite for QuantumSQLLoader."""
-    
-    def test_initialization_without_sqlalchemy_raises_error(self):
-        """Test that missing SQLAlchemy raises ImportError."""
-        # This would need to mock the import, which is complex
-        # So we just test the error message
-        import qudet.connectors.sql as sql_module
-        
-        if not sql_module.HAS_SQL:
-            with pytest.raises(ImportError):
-                QuantumSQLLoader(
-                    "sqlite:///test.db",
-                    "SELECT * FROM data"
-                )
-    
-    @pytest.mark.skipif(not pytest.importorskip("sqlalchemy", minversion=None), 
-                        reason="SQLAlchemy not installed")
-    def test_initialization_with_sqlalchemy(self):
-        """Test initialization with SQLAlchemy."""
-        try:
-            loader = QuantumSQLLoader(
-                "sqlite:///:memory:",
-                "SELECT * FROM test",
-                batch_size=50
-            )
-            
-            assert loader.batch_size == 50
-            assert loader.encoder_type == 'angle'
-            assert loader.query == "SELECT * FROM test"
-        except Exception as e:
-            # Skip if SQLAlchemy has issues
-            pytest.skip(f"SQLAlchemy setup issue: {e}")
-    
-    @pytest.mark.skipif(not pytest.importorskip("sqlalchemy", minversion=None),
-                        reason="SQLAlchemy not installed")
-    def test_context_manager(self):
-        """Test context manager functionality."""
-        try:
-            with QuantumSQLLoader(
-                "sqlite:///:memory:",
-                "SELECT * FROM test",
-                batch_size=50
-            ) as loader:
-                assert loader.batch_size == 50
-        except Exception as e:
-            pytest.skip(f"SQLAlchemy setup issue: {e}")
-    
-    @pytest.mark.skipif(not pytest.importorskip("sqlalchemy", minversion=None),
-                        reason="SQLAlchemy not installed")
-    def test_encoder_type_parameter(self):
-        """Test different encoder types."""
-        try:
-            for encoder in ['angle', 'amplitude', 'iqp']:
-                loader = QuantumSQLLoader(
-                    "sqlite:///:memory:",
-                    "SELECT * FROM test",
-                    encoder_type=encoder
-                )
-                assert loader.encoder_type == encoder
-        except Exception as e:
-            pytest.skip(f"SQLAlchemy setup issue: {e}")
+
+def test_missing_dependency(monkeypatch):
+    monkeypatch.setattr(sql, "HAS_SQL", False)
+    with pytest.raises(ImportError, match="SQLAlchemy"):
+        QuantumSQLLoader(DATABASE, QUERY)
+
+
+@pytest.mark.parametrize("encoder", ["angle", "amplitude", "iqp"])
+def test_sql_batches(encoder):
+    with QuantumSQLLoader(DATABASE, QUERY, batch_size=2, encoder_type=encoder) as loader:
+        assert loader.query == QUERY
+        assert loader.batch_size == 2
+        assert loader.encoder_type == encoder
+        batches = list(loader)
+        assert loader.get_batch_count() == len(batches) == 2
+        assert [len(circuits) for _, circuits in batches] == [2, 1]
+        assert all(isinstance(qc, QuantumCircuit) for _, circuits in batches for qc in circuits)
+        rows = np.vstack([data for data, _ in batches])
+        np.testing.assert_array_equal(rows, [[1, 2], [3, 4], [5, 6]])
+        np.testing.assert_array_equal(loader.execute_query(limit=2), rows[:2])
+
+
+def test_empty_query_has_no_batches():
+    with QuantumSQLLoader(DATABASE, "SELECT 1 AS a WHERE 0") as loader:
+        assert loader.encoder_type == "angle"
+        assert loader.get_batch_count() == 0
+        assert list(loader) == []
+
+
+@pytest.mark.parametrize("options", [{"batch_size": 0}, {"encoder_type": "unknown"}])
+def test_bad_loader_options(options):
+    with pytest.raises(ValueError, match=next(iter(options))):
+        QuantumSQLLoader(DATABASE, QUERY, **options)

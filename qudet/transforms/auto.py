@@ -12,6 +12,7 @@ import numpy as np
 import pandas as pd
 
 from qudet.core.base import BaseReducer
+
 from .coresets import CoresetReducer
 from .projections import RandomProjector
 
@@ -19,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 
 class AutoReducer(BaseReducer):
-    """Meta-reducer that selects the best reduction strategy automatically.
+    r"""Meta-reducer that selects the best reduction strategy automatically.
 
     Selection logic:
 
@@ -55,9 +56,7 @@ class AutoReducer(BaseReducer):
         self.pipeline_: list = []
         self.reduction_strategy_: str | None = None
 
-    def fit(
-        self, X: Union[pd.DataFrame, np.ndarray], y=None
-    ) -> "AutoReducer":
+    def fit(self, X: Union[pd.DataFrame, np.ndarray], y=None) -> "AutoReducer":
         """Analyse data shape and build the reduction pipeline.
 
         Args:
@@ -74,14 +73,11 @@ class AutoReducer(BaseReducer):
         else:
             n_rows, n_cols = X.shape
 
-        logger.info(
-            "AutoReducer analysing shape (%d, %d)", n_rows, n_cols
-        )
+        logger.info("AutoReducer analysing shape (%d, %d)", n_rows, n_cols)
 
         if n_cols > self.target_qubits:
             logger.info(
-                "High dimensionality detected (%d > %d). "
-                "Adding RandomProjector.",
+                "High dimensionality detected (%d > %d). " "Adding RandomProjector.",
                 n_cols,
                 self.target_qubits,
             )

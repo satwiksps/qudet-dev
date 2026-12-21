@@ -81,9 +81,7 @@ class QuantumSerializer:
             try:
                 qc = loads(qasm_str)
             except Exception as exc:
-                logger.warning(
-                    "Could not load circuit %s: %s", record["id"], exc
-                )
+                logger.warning("Could not load circuit %s: %s", record["id"], exc)
                 continue
             circuits.append(qc)
 

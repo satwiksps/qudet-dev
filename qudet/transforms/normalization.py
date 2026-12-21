@@ -98,9 +98,7 @@ class QuantumNormalizer(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "QuantumNormalizer has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("QuantumNormalizer has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -226,9 +224,7 @@ class RangeNormalizer(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "RangeNormalizer has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("RangeNormalizer has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -293,12 +289,8 @@ class RangeNormalizer(BaseReducer):
         return {
             "output_range": (self.range_min, self.range_max),
             "method": self.method,
-            "input_min": (
-                self.min_vals_.tolist() if self.min_vals_ is not None else None
-            ),
-            "input_max": (
-                self.max_vals_.tolist() if self.max_vals_ is not None else None
-            ),
+            "input_min": (self.min_vals_.tolist() if self.min_vals_ is not None else None),
+            "input_max": (self.max_vals_.tolist() if self.max_vals_ is not None else None),
         }
 
 
@@ -360,9 +352,7 @@ class DecimalScaler(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "DecimalScaler has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("DecimalScaler has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -371,9 +361,7 @@ class DecimalScaler(BaseReducer):
 
         scaled = np.zeros_like(X, dtype=float)
         for col_idx in range(X.shape[1]):
-            scaled[:, col_idx] = X[:, col_idx] / (
-                10 ** self.scale_factors_[col_idx]
-            )
+            scaled[:, col_idx] = X[:, col_idx] / (10 ** self.scale_factors_[col_idx])
 
         return scaled
 
@@ -390,15 +378,11 @@ class DecimalScaler(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "DecimalScaler has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("DecimalScaler has not been fitted. Call fit() first.")
 
         scaled = np.zeros_like(X, dtype=float)
         for col_idx in range(X.shape[1]):
-            scaled[:, col_idx] = X[:, col_idx] * (
-                10 ** self.scale_factors_[col_idx]
-            )
+            scaled[:, col_idx] = X[:, col_idx] * (10 ** self.scale_factors_[col_idx])
 
         return scaled
 
@@ -409,9 +393,7 @@ class DecimalScaler(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "DecimalScaler has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("DecimalScaler has not been fitted. Call fit() first.")
         return self.scale_factors_.copy()
 
 
@@ -462,9 +444,7 @@ class LogTransformer(BaseReducer):
         if np.any(X <= 0):
             if self.shift <= 0:
                 nonzero = X[X != 0]
-                self.shift = (
-                    float(np.min(np.abs(nonzero)) / 100) if len(nonzero) > 0 else 1e-10
-                )
+                self.shift = float(np.min(np.abs(nonzero)) / 100) if len(nonzero) > 0 else 1e-10
 
         self.fitted = True
         logger.info("LogTransformer (method=%s) fitted", self.method)
@@ -483,9 +463,7 @@ class LogTransformer(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "LogTransformer has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("LogTransformer has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -518,16 +496,14 @@ class LogTransformer(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "LogTransformer has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("LogTransformer has not been fitted. Call fit() first.")
 
         if self.method == "natural":
             original = np.exp(X)
         elif self.method == "log10":
-            original = 10 ** X
+            original = 10**X
         elif self.method == "log2":
-            original = 2 ** X
+            original = 2**X
         else:
             original = np.exp(X)
 
@@ -610,9 +586,7 @@ class PowerTransformer(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "PowerTransformer has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("PowerTransformer has not been fitted. Call fit() first.")
 
         if isinstance(X, pd.DataFrame):
             X = X.values
@@ -638,9 +612,7 @@ class PowerTransformer(BaseReducer):
             NotFittedError: If :meth:`fit` has not been called.
         """
         if not self.fitted:
-            raise NotFittedError(
-                "PowerTransformer has not been fitted. Call fit() first."
-            )
+            raise NotFittedError("PowerTransformer has not been fitted. Call fit() first.")
 
         if self.power == 0:
             return np.exp(X)

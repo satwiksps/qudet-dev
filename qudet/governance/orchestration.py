@@ -175,9 +175,7 @@ class Workflow:
         if dependencies:
             unknown = [d for d in dependencies if d not in self.tasks]
             if unknown:
-                raise ValueError(
-                    f"Unknown dependency task IDs: {unknown}"
-                )
+                raise ValueError(f"Unknown dependency task IDs: {unknown}")
 
         task_id = str(uuid.uuid4())
         task = Task(task_id, name, operation, params, dependencies)
@@ -211,9 +209,7 @@ class Workflow:
 
         return executable
 
-    def execute_task(
-        self, task_id: str, executor: Callable
-    ) -> Tuple[bool, Any]:
+    def execute_task(self, task_id: str, executor: Callable) -> Tuple[bool, Any]:
         """Execute a single task using the provided executor callable.
 
         The executor is called as ``executor(operation, params)`` and
@@ -281,9 +277,7 @@ class Workflow:
             Dictionary with workflow metadata and per-status task counts.
         """
         task_statuses = {
-            status.value: sum(
-                1 for t in self.tasks.values() if t.status == status
-            )
+            status.value: sum(1 for t in self.tasks.values() if t.status == status)
             for status in TaskStatus
         }
 
@@ -354,13 +348,9 @@ class ResourceScheduler:
             ValueError: If parameters are not positive.
         """
         if max_parallel_tasks <= 0:
-            raise ValueError(
-                f"max_parallel_tasks must be positive, got {max_parallel_tasks}"
-            )
+            raise ValueError(f"max_parallel_tasks must be positive, got {max_parallel_tasks}")
         if max_memory_gb <= 0:
-            raise ValueError(
-                f"max_memory_gb must be positive, got {max_memory_gb}"
-            )
+            raise ValueError(f"max_memory_gb must be positive, got {max_memory_gb}")
 
         self.max_parallel_tasks = max_parallel_tasks
         self.max_memory_gb = max_memory_gb
@@ -388,9 +378,7 @@ class ResourceScheduler:
         if task_id in self.allocated_resources:
             return False, "Task already has allocated resources"
 
-        total_allocated = sum(
-            r.get("memory_gb", 0) for r in self.allocated_resources.values()
-        )
+        total_allocated = sum(r.get("memory_gb", 0) for r in self.allocated_resources.values())
 
         if total_allocated + memory_gb > self.max_memory_gb:
             available = self.max_memory_gb - total_allocated
@@ -433,9 +421,7 @@ class ResourceScheduler:
             Dictionary with total, allocated, and available memory
             and task-slot information.
         """
-        allocated_memory = sum(
-            r.get("memory_gb", 0) for r in self.allocated_resources.values()
-        )
+        allocated_memory = sum(r.get("memory_gb", 0) for r in self.allocated_resources.values())
         available_memory = self.max_memory_gb - allocated_memory
         available_slots = self.max_parallel_tasks - len(self.allocated_resources)
 
