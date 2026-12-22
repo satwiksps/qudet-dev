@@ -458,7 +458,7 @@ class ParametricAngleEncoder(BaseEncoder):
         if data.ndim != 1:
             raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
-        params = np.asarray(parameters if parameters is not None else self.parameters, dtype=float)
+        params = np.asarray(parameters if parameters is not None else self.parameters)
         if params.ndim != 1 or params.size == 0:
             raise EncodingError(
                 f"parameters must be a non-empty 1-D array, got shape {params.shape}."

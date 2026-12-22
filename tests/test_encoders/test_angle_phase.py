@@ -306,6 +306,16 @@ class TestParametricAngleEncoder:
         with pytest.raises(EncodingError, match="parameters"):
             encoder.encode(np.array([0.1, 0.2]), parameters=np.array([[0.1, 0.2]]))
 
+    def test_encode_preserves_symbolic_parameters(self):
+        """Test Qiskit symbolic parameters pass through validation unchanged."""
+        from qiskit.circuit import Parameter
+
+        encoder = ParametricAngleEncoder(n_qubits=2, n_params=2)
+        params = np.array([Parameter("theta_0"), Parameter("theta_1")], dtype=object)
+        circuit = encoder.encode(np.array([0.1, 0.2]), parameters=params)
+        assert "theta_0" in str(circuit)
+        assert "theta_1" in str(circuit)
+
     def test_parameter_reproducibility(self):
         """Test parameter consistency across calls."""
         encoder = ParametricAngleEncoder(n_qubits=2, n_params=2)
