@@ -428,6 +428,8 @@ class ParametricAngleEncoder(BaseEncoder):
         """
         if not isinstance(n_qubits, (int, np.integer)) or n_qubits < 1:
             raise ValidationError(f"n_qubits must be a positive integer, got {n_qubits!r}.")
+        if n_params is not None and (not isinstance(n_params, (int, np.integer)) or n_params < 1):
+            raise ValidationError(f"n_params must be a positive integer, got {n_params!r}.")
         self.n_qubits: int = int(n_qubits)
         self.n_params: int = int(n_params) if n_params is not None else self.n_qubits
         self.param_sharing: bool = param_sharing
@@ -449,13 +451,18 @@ class ParametricAngleEncoder(BaseEncoder):
             A ``QuantumCircuit`` with parametric encoding.
 
         Raises:
-            EncodingError: If *data* is not a 1-D numeric array.
+            EncodingError: If *data* is not a 1-D numeric array, or if the
+                effective *parameters* array is empty or not 1-D.
         """
         data = np.asarray(data, dtype=float)
         if data.ndim != 1:
             raise EncodingError(f"data must be a 1-D array, got shape {data.shape}.")
 
-        params = parameters if parameters is not None else self.parameters
+        params = np.asarray(parameters if parameters is not None else self.parameters, dtype=float)
+        if params.ndim != 1 or params.size == 0:
+            raise EncodingError(
+                f"parameters must be a non-empty 1-D array, got shape {params.shape}."
+            )
         qc = QuantumCircuit(self.n_qubits)
 
         # Feature encoding

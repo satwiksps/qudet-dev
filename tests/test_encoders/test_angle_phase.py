@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from qiskit import QuantumCircuit
 
-from qudet.core.exceptions import ValidationError
+from qudet.core.exceptions import EncodingError, ValidationError
 from qudet.encoders.angle_phase import (
     AngleEncoder,
     HybridAnglePhaseEncoder,
@@ -284,6 +284,27 @@ class TestParametricAngleEncoder:
 
         with pytest.raises(ValueError):
             encoder.update_parameters(np.array([0.1]))
+
+    @pytest.mark.parametrize("n_params", [0, -1, 1.5])
+    def test_invalid_n_params_raises_validation_error(self, n_params):
+        """Test non-positive or non-integer parameter counts are rejected."""
+        with pytest.raises(ValidationError, match="n_params"):
+            ParametricAngleEncoder(n_qubits=2, n_params=n_params)
+
+    @pytest.mark.parametrize("param_sharing", [False, True])
+    def test_encode_empty_parameters_raises_encoding_error(self, param_sharing):
+        """Test empty parameter arrays are rejected before indexing."""
+        encoder = ParametricAngleEncoder(n_qubits=2, param_sharing=param_sharing)
+
+        with pytest.raises(EncodingError, match="parameters"):
+            encoder.encode(np.array([0.1, 0.2]), parameters=np.array([]))
+
+    def test_encode_non_1d_parameters_raises_encoding_error(self):
+        """Test scalar or multi-dimensional parameter arrays are rejected."""
+        encoder = ParametricAngleEncoder(n_qubits=2)
+
+        with pytest.raises(EncodingError, match="parameters"):
+            encoder.encode(np.array([0.1, 0.2]), parameters=np.array([[0.1, 0.2]]))
 
     def test_parameter_reproducibility(self):
         """Test parameter consistency across calls."""
